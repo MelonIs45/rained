@@ -1,5 +1,16 @@
 This is a level editor used to make Rain World levels.
 
+This copy is an UNOFFICIAL FORK of Rained by MelonIs45, not the original. Please
+report problems with it here, and not to pkhead, who made the original Rained:
+https://github.com/MelonIs45/rained/issues
+
+Recommended with it: Rained visualiser, a live preview of your room.
+https://github.com/MelonIs45/rained-visualiser
+
+The rest of this file is from the original Rained, and its contact and donation
+links go to pkhead.
+----------------------------------------------------------------------------
+
 Discord:       https://discord.gg/raUQ4yRH9F
 Online Manual: https://pkhead.github.io/rained/en/
 Ko-Fi:         https://ko-fi.com/pkhead

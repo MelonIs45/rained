@@ -58,7 +58,10 @@ static class AboutWindow
             ImGui.Text("Rain World - Videocult/Adult Swim Games/Akapura Games");
 
             ImGui.Bullet();
-            ImGuiExt.LinkText("GitHub", "https://github.com/pkhead/rained");
+            ImGuiExt.LinkText("GitHub (this fork)", "https://github.com/MelonIs45/rained");
+
+            ImGui.Bullet();
+            ImGuiExt.LinkText("GitHub (original Rained)", "https://github.com/pkhead/rained");
 
             ImGui.Bullet();
             ImGuiExt.LinkText("Credits", "CREDITS.md");

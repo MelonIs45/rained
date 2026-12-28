@@ -51,7 +51,7 @@ static class UpdateChecker
 
         client.DefaultRequestHeaders.Add("user-agent", Util.HttpUserAgent);
 
-        using var response = await client.GetAsync("repos/pkhead/rained/releases/latest");
+        using var response = await client.GetAsync("repos/MelonIs45/rained/releases/latest");
         response.EnsureSuccessStatusCode();
 
         var jsonResponse = await response.Content.ReadAsStringAsync();

@@ -46,6 +46,8 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.13'
+    - name: Apply Drizzle patch
+      run: git -C src/Drizzle apply ../../patches/drizzle-image-loading.patch
     - name: Restore dependencies
       run: |
         cd src/Drizzle
@@ -92,6 +94,8 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.13'
+    - name: Apply Drizzle patch
+      run: git -C src/Drizzle apply ../../patches/drizzle-image-loading.patch
     - name: Restore dependencies
       run: |
         cd src/Drizzle
