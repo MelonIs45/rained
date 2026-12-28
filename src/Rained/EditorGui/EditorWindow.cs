@@ -783,7 +783,7 @@ static class EditorWindow
             var dockspaceId = ImGui.GetID("Dockspace");
             
             var tabBarFlags = ImGuiTabBarFlags.DrawSelectedOverline;
-            var levelTabs = LevelTabBar.Begin(ref tabBarFlags);
+            LevelTabBar.Begin(ref tabBarFlags);
 
             if (ImGui.BeginTabBar("AAA", tabBarFlags))
             {
@@ -811,13 +811,21 @@ static class EditorWindow
                             _prevTab = null;
                         }
 
+                        // if a level was just opened, it takes a few frames until its tab is shown.
+                        // ignore input until then, so that double-clicking on a recent level doesn't
+                        // also open the one that took its place in the list.
+                        var isLeaving = RainEd.Instance.CurrentTab is not null;
+                        ImGui.PushStyleVar(ImGuiStyleVar.DisabledAlpha, 1f);
+                        ImGui.BeginDisabled(isLeaving);
                         HomeTab();
+                        ImGui.EndDisabled();
+                        ImGui.PopStyleVar();
                         ImGui.EndTabItem();
                     }
                 }
 
                 var tabIndex = 0;
-                foreach (var tab in levelTabs)
+                foreach (var tab in LevelTabBar.GetTabs())
                 {
                     if (!LevelTabBar.BeginTab(tab)) continue;
 

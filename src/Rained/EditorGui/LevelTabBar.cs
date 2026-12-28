@@ -45,19 +45,11 @@ static class LevelTabBar
     private static bool orderChanged = false;
 
     /// <summary>
-    /// Update the list of tabs. Must be called before beginning the tab bar.
+    /// Must be called before beginning the tab bar.
     /// </summary>
     /// <param name="flags">Flags for the tab bar.</param>
-    /// <returns>The tabs in the order that they should be submitted.</returns>
-    public static LevelTab[] Begin(ref ImGuiTabBarFlags flags)
+    public static void Begin(ref ImGuiTabBarFlags flags)
     {
-        var openTabs = RainEd.Instance.Tabs;
-        tabs.RemoveAll(x => !openTabs.Contains(x));
-        foreach (var tab in openTabs)
-        {
-            if (!tabs.Contains(tab)) tabs.Add(tab);
-        }
-
         // imgui keeps its own order of the tabs, and only changes it to the order of submission
         // when a tab was added or when this flag was toggled.
         if (orderChanged)
@@ -67,6 +59,20 @@ static class LevelTabBar
         }
 
         shownGroup = null;
+    }
+
+    /// <summary>
+    /// Get the open tabs in the order that they should be submitted.
+    /// </summary>
+    public static LevelTab[] GetTabs()
+    {
+        var openTabs = RainEd.Instance.Tabs;
+        tabs.RemoveAll(x => !openTabs.Contains(x));
+        foreach (var tab in openTabs)
+        {
+            if (!tabs.Contains(tab)) tabs.Add(tab);
+        }
+
         return [..tabs];
     }
 
