@@ -16,6 +16,12 @@ class PaletteRenderer : IDisposable
     public int Index = 0;
     public int FadeIndex = 1;
     public float Mix = 0f;
+
+    // the state that paletteTexture was last generated with
+    private bool _textureDirty = true;
+    private int _textureIndex;
+    private int _textureFadeIndex;
+    private float _textureMix;
     
     public PaletteRenderer()
     {
@@ -31,6 +37,7 @@ class PaletteRenderer : IDisposable
     public void LoadPalettes()
     {
         Palettes.Clear();
+        _textureDirty = true;
 
         foreach (var filePath in ConfigDirectory.EnumerateFiles("palettes"))
         {
@@ -137,9 +144,18 @@ class PaletteRenderer : IDisposable
 
     /// <summary>
     /// Update the texture used to send palette information to the palette shader.
+    /// Does nothing if the palette has not changed since the last call.
     /// </summary>
     public void UpdateTexture()
     {
+        if (!_textureDirty && _textureIndex == Index && _textureFadeIndex == FadeIndex && _textureMix == Mix)
+            return;
+
+        _textureDirty = false;
+        _textureIndex = Index;
+        _textureFadeIndex = FadeIndex;
+        _textureMix = Mix;
+
         for (int i = 0; i < 30; i++)
         {
             var litColorRGB = GetSunColor(PaletteLightLevel.Lit, i);

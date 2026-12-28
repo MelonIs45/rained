@@ -112,6 +112,49 @@ namespace Rained
 
         public static int DefaultRefreshRate => window.SilkWindow.Monitor?.VideoMode.RefreshRate ?? 60;
 
+        /// <summary>
+        /// Maximum framerate when the window is unfocused or minimized.
+        /// </summary>
+        private const int BackgroundRefreshRate = 30;
+
+        private static int _vsyncFrameCap = 0;
+        private static long _nextVsyncFrameCapUpdate = 0;
+
+        /// <summary>
+        /// Calculate the software framerate limit for the next frame.
+        /// </summary>
+        private static int GetFrameCap(bool focused)
+        {
+            int cap;
+
+            // for some reason on MacOS, turning on vsync just... doesn't?
+            // so the regular frame limiter is used there.
+            if (Window.VSync && !OperatingSystem.IsMacOS())
+            {
+                // vsync isn't guaranteed to block (driver overrides, minimized or occluded windows),
+                // so keep a software limit as a fallback. it is set higher than the monitor's
+                // refresh rate so that it doesn't interfere when vsync does work.
+                // re-queried occasionally since the window may be moved to a different monitor.
+                var now = Environment.TickCount64;
+                if (now >= _nextVsyncFrameCapUpdate)
+                {
+                    _nextVsyncFrameCapUpdate = now + 1000;
+                    _vsyncFrameCap = int.Max(60, DefaultRefreshRate) * 5 / 4;
+                }
+
+                cap = _vsyncFrameCap;
+            }
+            else
+            {
+                cap = _refreshRate;
+            }
+
+            if (!focused || Window.WindowState == Silk.NET.Windowing.WindowState.Minimized)
+                cap = int.Min(cap, BackgroundRefreshRate);
+
+            return cap;
+        }
+
         public readonly static CultureInfo UserCulture = Thread.CurrentThread.CurrentCulture;
 
         private static void UpdatePaths(string appData)
@@ -525,18 +568,7 @@ namespace Rained
 
                     while (app.Running)
                     {
-                        // for some reason on MacOS, turning on vsync just... doesn't?
-                        // I should probably just have framelimiting be able to work with vsync
-                        // in place, since it's possible a user's drivers don't listen to vsync on/off requests,
-                        // but... whatever.
-                        if (Window.VSync && !OperatingSystem.IsMacOS())
-                        {
-                            Raylib.SetTargetFPS(0);
-                        }
-                        else
-                        {
-                            Raylib.SetTargetFPS(_refreshRate);
-                        }
+                        Raylib.SetTargetFPS(GetFrameCap(app.IsWindowFocused));
 
                         // update fonts if scale changed or reload was requested
                         var io = ImGui.GetIO();

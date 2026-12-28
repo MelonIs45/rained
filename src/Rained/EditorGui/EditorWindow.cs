@@ -168,10 +168,30 @@ static class EditorWindow
         }
     }
 
+    /// <summary>
+    /// Get the directory of the level that was most recently opened or saved, including
+    /// those from previous sessions. Directories that no longer exist are skipped.
+    /// </summary>
+    /// <returns>The directory path, or null if there is none.</returns>
+    private static string? GetLastLevelDirectory()
+    {
+        var recentFiles = RainEd.Instance.Preferences.RecentFiles;
+        for (int i = recentFiles.Count - 1; i >= 0; i--)
+        {
+            var dir = Path.GetDirectoryName(recentFiles[i]);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
+            if (Util.ArePathsEquivalent(dir, RainEd.EmergencySaveFolder)) continue;
+
+            return dir;
+        }
+
+        return null;
+    }
+
     private static void OpenLevelBrowser(FileBrowser.OpenMode openMode, Action<string[]> callback)
     {
         var tab = RainEd.Instance.CurrentTab;
-        fileBrowser = new FileBrowser(openMode, callback, (tab is null || tab.IsTemporaryFile) ? null : Path.GetDirectoryName(tab.FilePath));
+        fileBrowser = new FileBrowser(openMode, callback, (tab is null || tab.IsTemporaryFile) ? GetLastLevelDirectory() : Path.GetDirectoryName(tab.FilePath));
         LevelFileFormats.SetUpFileBrowser(fileBrowser, openMode);
     }
 
@@ -838,7 +858,8 @@ static class EditorWindow
         if (drizzleRenderWindow is not null)
         {
             RainEd.Instance.IsLevelLocked = true;
-            RainEd.Instance.NeedScreenRefresh();
+            if (closeDrizzleRenderWindow || drizzleRenderWindow.NeedsRefresh)
+                RainEd.Instance.RequestAnimationFrame(30f);
 
             if (closeDrizzleRenderWindow)
             {
@@ -869,6 +890,8 @@ static class EditorWindow
         
         // notification window
         if (notificationTime > 0f) {
+            RainEd.Instance.RequestAnimationFrame(30f);
+
             ImGuiWindowFlags windowFlags =
                 ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings |
                 ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoMove;

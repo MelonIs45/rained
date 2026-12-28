@@ -345,7 +345,7 @@ public class Shader : Resource
     {
         var gl = RenderContext.Gl;
         gl.Uniform1((int)GetUniformHandle(uName, "float", UniformType.Float), value);
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -355,7 +355,7 @@ public class Shader : Resource
     {
         var gl = RenderContext.Gl;
         gl.Uniform2((int)GetUniformHandle(uName, "Vector2", UniformType.FloatVec2), value);
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -366,7 +366,7 @@ public class Shader : Resource
     {
         var gl = RenderContext.Gl;
         gl.Uniform3((int)GetUniformHandle(uName, "Vector3", UniformType.FloatVec3), value);
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -376,7 +376,7 @@ public class Shader : Resource
     {
         var gl = RenderContext.Gl;
         gl.Uniform4((int)GetUniformHandle(uName, "Vector4", UniformType.FloatVec4), value);
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -386,7 +386,7 @@ public class Shader : Resource
     {
         var gl = RenderContext.Gl;
         gl.Uniform4((int)GetUniformHandle(uName, "Vector4", UniformType.FloatVec4), new Vector4(value.R, value.G, value.B, value.A));
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -418,7 +418,7 @@ public class Shader : Resource
         ];
         
         gl.UniformMatrix4(handle, false, flat);
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -466,7 +466,7 @@ public class Shader : Resource
         {
             throw new ArgumentException($"Matrix2x2 is incompatible with the uniform type {type}");
         }
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
     
     /// <summary>
@@ -522,7 +522,7 @@ public class Shader : Resource
         {
             throw new ArgumentException($"Matrix3x3 is incompatible with the uniform type {type}");
         }
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     /// <summary>
@@ -535,7 +535,7 @@ public class Shader : Resource
         var unit = _textureUnits.IndexOf(uName);
         Debug.Assert(unit >= 0);
         _boundTextures[unit] = texture;
-        GlUtil.CheckError(RenderContext.Gl, "Could not set uniform");
+        GlUtil.CheckDrawError(RenderContext.Gl, "Could not set uniform");
     }
 
     internal uint ActivateTextures(Texture placeholderTexture)
@@ -557,7 +557,7 @@ public class Shader : Resource
             texture.Bind(gl);
             gl.Uniform1((int)handle, i);
 
-            GlUtil.CheckError(RenderContext.Gl, "Error activating texture");
+            GlUtil.CheckDrawError(RenderContext.Gl, "Error activating texture");
         }
 
         return programHandle;

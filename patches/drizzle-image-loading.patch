@@ -1,0 +1,52 @@
+diff --git a/Drizzle.Lingo.Runtime/Drizzle.Lingo.Runtime.csproj b/Drizzle.Lingo.Runtime/Drizzle.Lingo.Runtime.csproj
+index 1904f26..bfab68b 100644
+--- a/Drizzle.Lingo.Runtime/Drizzle.Lingo.Runtime.csproj
++++ b/Drizzle.Lingo.Runtime/Drizzle.Lingo.Runtime.csproj
+@@ -11,7 +11,7 @@
+     <PackageReference Include="Pidgin" Version="3.0.0" />
+     <PackageReference Include="DynamicLanguageRuntime" Version="1.3.3" />
+     <PackageReference Include="Serilog" Version="2.12.0" />
+-    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.11" />
++    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
+     <PackageReference Include="System.Runtime.Experimental" Version="6.0.2" />
+   </ItemGroup>
+ 
+diff --git a/Drizzle.Lingo.Runtime/LingoImage.cs b/Drizzle.Lingo.Runtime/LingoImage.cs
+index 3149629..bf64138 100644
+--- a/Drizzle.Lingo.Runtime/LingoImage.cs
++++ b/Drizzle.Lingo.Runtime/LingoImage.cs
+@@ -5,6 +5,8 @@ using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
+ using Serilog;
+ using SixLabors.ImageSharp;
++using SixLabors.ImageSharp.Formats.Bmp;
++using SixLabors.ImageSharp.Formats.Png;
+ using SixLabors.ImageSharp.PixelFormats;
+ 
+ namespace Drizzle.Lingo.Runtime;
+@@ -14,6 +16,16 @@ public sealed partial class LingoImage
+ {
+     // Image data is BGRA instead of RGBA because ImageSharp doesn't have an Rgba5551 type, only Bgra5551.
+ 
++    // Only PNG and BMP files are ever imported as cast bitmaps. ImageSharp picks a decoder from the file's contents
++    // rather than its extension, so without this a file merely named .png could reach any decoder (e.g. TIFF).
++    private static readonly Configuration DecodeConfiguration = new(
++        new PngConfigurationModule(),
++        new BmpConfigurationModule())
++    {
++        // GetSinglePixelSpan() requires this.
++        PreferContiguousImageBuffers = true
++    };
++
+     public static readonly LingoImage Pxl = MakePxl();
+ 
+     public ImageType Type { get; }
+@@ -258,7 +270,7 @@ public sealed partial class LingoImage
+         if (stream is not { Length: > 0 })
+             return new LingoImage(1, 1, 32);
+ 
+-        var img = Image.Load<Bgra32>(stream);
++        var img = Image.Load<Bgra32>(DecodeConfiguration, stream);
+         // TODO: loading of low-bit images, maybe.
+         return new LingoImage(img);
+     }

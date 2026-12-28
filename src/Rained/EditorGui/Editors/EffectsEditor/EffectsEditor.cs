@@ -21,6 +21,7 @@ class EffectsEditor : IEditorMode
 
     private RlManaged.Texture2D matrixTexture;
     private RlManaged.Image matrixImage;
+    private int[,] matrixPixels; // the pixel values currently stored in matrixTexture
 
     private int brushSize = 4;
     private float userBrushStrength = 1f;
@@ -72,6 +73,7 @@ class EffectsEditor : IEditorMode
         var level = RainEd.Instance.Level;
         matrixImage = RlManaged.Image.GenColor(level.Width, level.Height, Color.Black);
         matrixTexture = RlManaged.Texture2D.LoadFromImage(matrixImage);
+        matrixPixels = new int[level.Width, level.Height];
 
         // create change recorder
         changeRecorder = new();
@@ -97,6 +99,7 @@ class EffectsEditor : IEditorMode
 
         matrixImage = RlManaged.Image.GenColor(level.Width, level.Height, Color.Black);
         matrixTexture = RlManaged.Texture2D.LoadFromImage(matrixImage);
+        matrixPixels = new int[level.Width, level.Height];
     }
 
     public void Unload()
@@ -596,16 +599,23 @@ class EffectsEditor : IEditorMode
             }
 
             // update and draw matrix
-            // first, update data on the gpu
+            // first, update data on the gpu if it had changed
+            bool matrixChanged = false;
             for (int x = 0; x < level.Width; x++)
             {
                 for (int y = 0; y < level.Height; y++)
                 {
                     int v = (int)(effect.Matrix[x, y] / 100f * 255f);
+                    if (matrixPixels[x, y] == v) continue;
+
+                    matrixPixels[x, y] = v;
+                    matrixChanged = true;
                     Raylib.ImageDrawPixel(matrixImage, x, y, new Color(v, v, v, 255));
                 }
             }
-            matrixImage.UpdateTexture(matrixTexture);
+
+            if (matrixChanged)
+                matrixImage.UpdateTexture(matrixTexture);
 
             // then, draw the matrix texture
             Raylib.BeginShaderMode(Shaders.EffectsMatrixShader);

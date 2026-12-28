@@ -125,4 +125,12 @@ internal static class GlUtil
             throw new InvalidOperationException($"{msg} ({err})");
         }
     }
+
+    /// <summary>
+    /// CheckError for code that is run several times per frame. Only active in debug builds,
+    /// since glGetError may stall the driver. In release builds, RenderContext.End
+    /// still logs any errors that occured during the frame.
+    /// </summary>
+    [System.Diagnostics.Conditional("DEBUG")]
+    public static void CheckDrawError(GL gl, string msg) => CheckError(gl, msg);
 }

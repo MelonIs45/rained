@@ -429,7 +429,7 @@ public sealed class RenderContext : IDisposable
             else if (CullMode == CullMode.Counterclockwise) gl.CullFace(GLEnum.Front);
         }
 
-        GlUtil.CheckError(gl, "Error in RenderContext.SetupState");
+        GlUtil.CheckDrawError(gl, "Error in RenderContext.SetupState");
     }
 
     public void SetScissorBox(int x, int y, int w, int h)
@@ -503,7 +503,7 @@ public sealed class RenderContext : IDisposable
             //Bgfx.discard((byte)Bgfx.DiscardFlags.All);
         }
 
-        GlUtil.CheckError(gl, "Error drawing mesh");
+        GlUtil.CheckDrawError(gl, "Error drawing mesh");
     }
 
     /// <summary>
@@ -581,7 +581,7 @@ public sealed class RenderContext : IDisposable
                 LogError(e.Message);
             }
 
-            GlUtil.CheckError(rctx.gl, "Error drawing mesh");
+            GlUtil.CheckDrawError(rctx.gl, "Error drawing mesh");
         }
 
         /// <summary>

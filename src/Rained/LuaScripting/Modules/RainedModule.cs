@@ -8,6 +8,10 @@ static class RainedModule
     private const string CommandID = "RainedCommandID";
     
     private static readonly List<LuaCallback> updateCallbacks = [];
+
+    // how often update callbacks are run while the user is idle.
+    // they are run every frame when the user is interacting with the window.
+    private const float IdleUpdateRate = 10f;
     private static readonly List<LuaCallback> preRenderCallbacks = [];
     private static readonly List<LuaCallback> postRenderCallbacks = [];
     private static readonly List<LuaCallback> renderFailCallbacks = [];
@@ -495,7 +499,7 @@ static class RainedModule
     {
         if (updateCallbacks.Count > 0)
         {
-            RainEd.Instance.NeedScreenRefresh();
+            RainEd.Instance.RequestAnimationFrame(IdleUpdateRate);
         }
         
         foreach (var cb in updateCallbacks.ToArray())

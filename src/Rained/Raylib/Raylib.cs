@@ -53,7 +53,10 @@ static class Raylib
     private static bool mouseHidden = false;
     private static bool mouseLocked = false;
     private static bool windowShouldClose = false;
-    private static bool eventDrivenExit = false;
+
+    // Waits longer than this are considered idle time, and are excluded from the frame time.
+    // Shorter waits are counted, so that low-framerate animations still run at the correct speed.
+    private const double MaxCountedEventWait = 0.15;
 
     public static Glib.Color ToGlibColor(Color color)
     {
@@ -504,16 +507,8 @@ static class Raylib
 
     public static void BeginDrawing()
     {
-        if (eventDrivenExit)
-        {
-            eventDrivenExit = false;
-            Log.Debug("exit event driven");
-        }
-        else
-        {
-            frameTime = window.Time - lastFrame;
-            Debug.Assert(frameTime > 0.0);
-        }
+        frameTime = window.Time - lastFrame;
+        Debug.Assert(frameTime > 0.0);
 
         lastFrame = window.Time;
         frameStopwatch.Restart();
@@ -526,11 +521,12 @@ static class Raylib
 
         windowShouldClose = false;
 
-        var oldEvDriven = Boot.Window.IsEventDriven;
+        // if event-driven, this blocks until an event is received. don't let the time spent
+        // sleeping leak into the next frame's delta time.
         window.PollEvents();
-        if (oldEvDriven && !Boot.Window.IsEventDriven)
+        if (window.Time - lastFrame > MaxCountedEventWait)
         {
-            eventDrivenExit = true;
+            lastFrame = window.Time;
         }
 
         if (lastMousePos is null)

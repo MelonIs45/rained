@@ -36,6 +36,11 @@ public class NoLevelException : Exception
 sealed class RainEd
 {
     public static string Version;
+
+    // identifies builds of this fork. must match the end of the GitHub release name,
+    // since the update checker compares the two.
+    private const string ForkSuffix = "-melon.1";
+
     public static RainEd Instance = null!;
 
     static RainEd()
@@ -52,7 +57,9 @@ sealed class RainEd
             Version = $"v{asmVersion.Major}.{asmVersion.Minor}.{asmVersion.Build}";
         }
 
-        #if !FULL_RELEASE
+        #if FULL_RELEASE
+        Version += ForkSuffix;
+        #else
         Version += "-dev";
 
         // this contains the git commit hash
@@ -68,7 +75,7 @@ sealed class RainEd
         }
 
         if (vstr is not null)
-            Version = $"nightly {buildDate} (v{vstr[..14]})";
+            Version = $"nightly {buildDate} (v{vstr[..Math.Min(14, vstr.Length)]})";
         #endif
     }
 
@@ -144,6 +151,22 @@ sealed class RainEd
     // this is used to set window IsEventDriven to true
     // when the user hasn't interacted with the window in a while
     private float remainingActiveTime = 2f;
+
+    // how long to keep rendering after a deliberate input (click, key press, e.t.c.)
+    private const float ActivityWaitTime = 2f;
+
+    // how long to keep rendering after the mouse was merely moved.
+    // needs to be long enough for imgui tooltips to show up.
+    private const float MouseMoveWaitTime = 0.5f;
+
+    // used to wake up the window while it is sleeping, for low-framerate animations
+    private float animationInterval = float.PositiveInfinity;
+    private readonly Timer animationTimer = new(static _ => Boot.Window.SilkWindow.ContinueEvents());
+
+    /// <summary>
+    /// True if the window currently has input focus.
+    /// </summary>
+    public bool IsWindowFocused { get; private set; } = true;
 
     // this is used to make sure window doesn't sleep when
     // any key is held down
@@ -434,13 +457,14 @@ sealed class RainEd
             NeedScreenRefresh();
 
         Boot.Window.MouseMove += (float x, float y) =>
-            NeedScreenRefresh();
+            NeedScreenRefresh(MouseMoveWaitTime);
         
         Boot.Window.MouseScroll += (float dx, float dy) =>
             NeedScreenRefresh();
         
         Boot.Window.SilkWindow.FocusChanged += (bool focused) =>
         {
+            IsWindowFocused = focused;
             if (focused)
             {
                 NeedScreenRefresh();
@@ -451,11 +475,23 @@ sealed class RainEd
     /// <summary>
     /// Request the window to rerender even if the user hasn't sent any inputs.
     /// </summary>
-    public void NeedScreenRefresh()
+    public void NeedScreenRefresh() => NeedScreenRefresh(ActivityWaitTime);
+
+    private void NeedScreenRefresh(float activeTime)
     {
-        const float ActivityWaitTime = 2f;
-        remainingActiveTime = ActivityWaitTime;
+        remainingActiveTime = float.Max(remainingActiveTime, activeTime);
         Boot.Window.SilkWindow.ContinueEvents();
+    }
+
+    /// <summary>
+    /// Request another frame to be rendered at the given framerate, without
+    /// keeping the window rendering at the full refresh rate. Must be called every
+    /// frame for as long as the animation is active.
+    /// </summary>
+    /// <param name="fps">The desired framerate of the animation.</param>
+    public void RequestAnimationFrame(float fps)
+    {
+        animationInterval = float.Min(animationInterval, 1f / fps);
     }
 
     public void ReceiveLevelsToOpen(string[] levelPaths)
@@ -482,6 +518,8 @@ sealed class RainEd
 
     public void Shutdown()
     {
+        animationTimer.Dispose();
+
         Autotiles.SaveConfig();
         SavePreferences();
 
@@ -969,6 +1007,7 @@ sealed class RainEd
     public void DeferToNextFrame(Action action)
     {
         deferredActions.Add(action);
+        Boot.Window.SilkWindow.ContinueEvents(); // make sure there is a next frame
     }
 
     public Task ContinueOnNextFrame()
@@ -977,6 +1016,7 @@ sealed class RainEd
         _tcsMutex.WaitOne();
         _tasksToRunOnNextFrame.Add(tcs);
         _tcsMutex.ReleaseMutex();
+        Boot.Window.SilkWindow.ContinueEvents(); // make sure there is a next frame
 
         return tcs.Task;
     }
@@ -1071,8 +1111,13 @@ sealed class RainEd
         else
         {
             Boot.Window.IsEventDriven = true;
-            Log.Debug("enter event driven");
+
+            // schedule a wake-up if something is being animated
+            if (float.IsFinite(animationInterval))
+                animationTimer.Change((int)(animationInterval * 1000f), Timeout.Infinite);
         }
+
+        animationInterval = float.PositiveInfinity;
     }
 
     public void UpdateRopeSimulation()

@@ -26,6 +26,22 @@ class DrizzleRenderWindow : IDisposable
 
     private Stopwatch elapsedStopwatch = new();
 
+    /// <summary>
+    /// True if the window needs to be continuously updated, i.e. when the render
+    /// is in progress or when there are still preview textures to upload.
+    /// </summary>
+    public bool NeedsRefresh
+    {
+        get
+        {
+            if (drizzleRenderer is null) return false;
+            if (!drizzleRenderer.IsDone && drizzleRenderer.State != RenderState.Errored) return true;
+
+            return drizzleRenderer.PreviewImages is not null && !drizzleRenderer.OnlyGeometry &&
+                (needUpdateTextures || _updateProgress != -1);
+        }
+    }
+
     public DrizzleRenderWindow(bool onlyGeo)
     {
         windowId = "Render###" +

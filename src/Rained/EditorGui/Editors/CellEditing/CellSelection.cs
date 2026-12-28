@@ -441,7 +441,6 @@ class CellSelection
         Raylib.BeginShaderMode(Shaders.OutlineMarqueeShader);
 
         Shaders.OutlineMarqueeShader.GlibShader.SetUniform("time", (float)Raylib.GetTime());
-        RainEd.Instance.NeedScreenRefresh();
 
         // draw selection outline
         bool isSelectionActive = false;
@@ -510,6 +509,10 @@ class CellSelection
         }
 
         Raylib.EndShaderMode();
+
+        // animate the marquee at a low framerate, and only if there is something to animate
+        if (isSelectionActive && RainEd.Instance.IsWindowFocused)
+            RainEd.Instance.RequestAnimationFrame(12f);
 
         // copy
         // (paste is handled by GeometryEditor, since paste can be done without first entering selection mode)

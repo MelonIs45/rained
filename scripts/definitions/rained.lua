@@ -222,7 +222,8 @@ function rained.getLevelHeight() end
 ---@return boolean
 function rained.isInBounds(x, y) end
 
----Register a callback to be ran per frame.
+---Register a callback to be ran per frame. While the user is idle, frames are
+---only ran around 10 times per second.
 ---@param func fun(dt:number) The function to run on every frame.
 ---@return CallbackHandle handle The callback handle.
 function rained.onUpdate(func) end

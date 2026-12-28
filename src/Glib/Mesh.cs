@@ -895,7 +895,7 @@ public class Mesh : Resource
             }
             else throw new UnsupportedOperationException("Rendering backend does not support base vertex offset.");
 
-            GlUtil.CheckError(gl, "Could not draw indexed mesh");
+            GlUtil.CheckDrawError(gl, "Could not draw indexed mesh");
 
             //Debug.Assert(start >= 0 && start < _elemCounts[i]);
             //Debug.Assert(length >= 0 && (start + length) <= _elemCounts[i]);
@@ -903,7 +903,7 @@ public class Mesh : Resource
         else
         {
             gl.DrawArrays(drawMode, (int)baseVertex, elemCount);
-            GlUtil.CheckError(gl, "Could not draw non-indexed mesh");
+            GlUtil.CheckDrawError(gl, "Could not draw non-indexed mesh");
         }
 
         _reset = false;

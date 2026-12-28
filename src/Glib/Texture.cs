@@ -363,7 +363,7 @@ public class Texture : Resource
         gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapT, ref wrapModeV);
         gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMinFilter, ref filterMin);
         gl.TexParameter(GLEnum.Texture2D, GLEnum.TextureMagFilter, ref filterMag);
-        GlUtil.CheckError(gl, "Could not bind texture");
+        GlUtil.CheckDrawError(gl, "Could not bind texture");
     }
 
     /// <summary>

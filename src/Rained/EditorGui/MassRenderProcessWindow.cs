@@ -56,7 +56,8 @@ class MassRenderProcessWindow
         ImGui.SetNextWindowSizeConstraints(new Vector2(0f, ImGui.GetTextLineHeight() * 30.0f), Vector2.One * 9999f);
         if (ImGui.BeginPopupModal(WindowName, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
-            RainEd.Instance.NeedScreenRefresh();
+            if (!renderIsDone)
+                RainEd.Instance.RequestAnimationFrame(30f);
 
             // update render process
             if (!renderIsDone && renderBegan)
