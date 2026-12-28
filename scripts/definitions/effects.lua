@@ -4,6 +4,8 @@ rained.effects = {}
 ---@class Effect
 ---@field name string (Read-only) The name of the active effect.
 ---@field index integer? (Read-only) The index of the effect, or nil if not added to the level.
+---@field strength integer Percentage which the effect matrix is multiplied by when saving and rendering. Clamped to the range [0, 100].
+---The values given by the matrix functions are not affected by this. Can't be set on effects that only have on/off values.
 local Effect = {}
 
 ---Create a clone of this effect instance.

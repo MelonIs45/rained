@@ -108,6 +108,15 @@ function rained.tiles.getTileCategories() end
 ---@return string[]? tiles Tile list. Nil if the category does not exist.
 function rained.tiles.getTilesInCategory(categoryName) end
 
+---Get the name of the tile that is currently selected in the tile editor.
+---Throws an error if a level is not active.
+---@return string? tileName
+function rained.tiles.getSelectedTile() end
+
+---Select a tile in the tile editor. Throws an error if the tile was not recognized, or if a level is not active.
+---@param tileName string The name of the tile.
+function rained.tiles.setSelectedTile(tileName) end
+
 ---@alias AutotileType
 ---| "path"
 ---| "rect"

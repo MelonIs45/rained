@@ -10,11 +10,12 @@ class PropRenderer(LevelEditRender renderInfo)
     private readonly Vector2[] _transformQuads = new Vector2[4];
 
     public void RenderLayer(int srcLayer, int alpha)
+        => RenderLayer(RainEd.Instance.Level.Props, srcLayer, alpha);
+
+    public void RenderLayer(IReadOnlyList<Prop> props, int srcLayer, int alpha)
     {
         var viewTl = renderInfo.ViewTopLeft;
         var viewBr = renderInfo.ViewBottomRight;
-
-        var level = RainEd.Instance.Level;
 
         int srcDepth = srcLayer * 10;
 
@@ -38,7 +39,7 @@ class PropRenderer(LevelEditRender renderInfo)
         }
 
         var transformQuads = _transformQuads;
-        foreach (var prop in level.Props)
+        foreach (var prop in props)
         {
             // don't draw prop if outside of the specified layer
             if (prop.DepthOffset < srcDepth || prop.DepthOffset >= srcDepth + 10)

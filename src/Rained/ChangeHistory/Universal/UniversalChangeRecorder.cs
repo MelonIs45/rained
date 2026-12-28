@@ -33,6 +33,7 @@ class UniversalChangeRecorder : ChangeRecorder
     public UniversalPropChangeRecorder PropRecorder { get; private set; } = new();
     private readonly CameraChangeRecorder camRecorder = new();
     private EnvironmentData? propertiesSnapshot = null;
+    private float oldLightAngle, oldLightDistance;
     private LevelComponents activeComponents;
 
     private bool _active = false;
@@ -55,7 +56,11 @@ class UniversalChangeRecorder : ChangeRecorder
             PropRecorder.BeginChange();
         
         if (components.HasFlag(LevelComponents.Properties))
+        {
             propertiesSnapshot = EnvironmentChangeRecorder.CreateSnapshot();
+            oldLightAngle = RainEd.Instance.Level.LightAngle;
+            oldLightDistance = RainEd.Instance.Level.LightDistance;
+        }
         
         _active = true;
     }
@@ -84,10 +89,22 @@ class UniversalChangeRecorder : ChangeRecorder
                 res.properties = new EnvironmentChangeRecord(propertiesSnapshot!.Value, newSnapshot);
 
             propertiesSnapshot = null;
+
+            var level = RainEd.Instance.Level;
+            if (level.LightAngle != oldLightAngle || level.LightDistance != oldLightDistance)
+            {
+                res.light = new LightParametersChangeRecord(
+                    oldLightAngle, oldLightDistance,
+                    level.LightAngle, level.LightDistance
+                );
+
+                // otherwise, the light editor would record this change a second time
+                RainEd.Instance.LevelView.GetEditor<EditorGui.Editors.LightEditor>().UpdateParametersSnapshot();
+            }
         }
         
         _active = false;
-        if (res.cells is null && res.effects is null && res.cameras is null && res.props is null && res.properties is null)
+        if (res.cells is null && res.effects is null && res.cameras is null && res.props is null && res.properties is null && res.light is null)
             return null;
         
         return res;
@@ -100,6 +117,7 @@ class UniversalChangeRecorder : ChangeRecorder
         public CameraChangeRecord? cameras;
         public UniversalPropChangeRecord? props;
         public EnvironmentChangeRecord? properties;
+        public LightParametersChangeRecord? light;
 
         public void Apply(bool useNew)
         {
@@ -108,6 +126,7 @@ class UniversalChangeRecorder : ChangeRecorder
             cameras?.Apply(useNew);
             props?.Apply(useNew);
             properties?.Apply(useNew);
+            light?.Apply(useNew);
         }
     }
 }

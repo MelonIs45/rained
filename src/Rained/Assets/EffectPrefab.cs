@@ -68,6 +68,9 @@ class EffectPrefab
                     _ => throw new UnreachableException("invalid Effect.LayerMode")
                 };
 
+            if (src.Strength != 100)
+                Data["Strength"] = src.Strength;
+
             for (int i = 0; i < src.Data.customConfigs.Count; ++i)
             {
                 switch (src.Data.customConfigs[i])
@@ -90,6 +93,9 @@ class EffectPrefab
 
             if (Data.TryGetValue("Affect Gradients And Decals", out var valGad) && valGad is not null)
                 effect.AffectGradientsAndDecals = ((JsonElement)valGad).GetBoolean();
+
+            if (effect.CanChangeStrength && Data.TryGetValue("Strength", out var valStrength) && valStrength is not null)
+                effect.Strength = Math.Clamp(((JsonElement)valStrength).GetInt32(), 0, 100);
 
             if (Data.TryGetValue("Color", out var valColObj) && valColObj is not null)
             {

@@ -31,7 +31,7 @@ enum KeyShortcut : int
     // Geometry
     ToggleLayer1, ToggleLayer2, ToggleLayer3,
     ToggleMirrorX, ToggleMirrorY,
-    FloodFill,
+    FloodFill, GeometryLine,
     ToolWall, ToolShortcutEntrance, ToolShortcutDot,
 
     // Tile Editor
@@ -427,6 +427,7 @@ static class KeyShortcuts
         Register("Toggle Mirror X", KeyShortcut.ToggleMirrorX, ImGuiKey.F, ImGuiModFlags.None, false);
         Register("Toggle Mirror Y", KeyShortcut.ToggleMirrorY, ImGuiKey.G, ImGuiModFlags.None, false);
         Register("Flood Fill Modifier", KeyShortcut.FloodFill, ImGuiKey.Q, ImGuiModFlags.None, false);
+        Register("Line Modifier", KeyShortcut.GeometryLine, ImGuiKey.V, ImGuiModFlags.None, false);
         Register("Wall Tool", KeyShortcut.ToolWall, ImGuiKey.Z, ImGuiModFlags.None, false);
         Register("Shortcut Entrance Tool", KeyShortcut.ToolShortcutEntrance, ImGuiKey.X, ImGuiModFlags.None);
         Register("Shortcut Dot Tool", KeyShortcut.ToolShortcutDot, ImGuiKey.C, ImGuiModFlags.None);

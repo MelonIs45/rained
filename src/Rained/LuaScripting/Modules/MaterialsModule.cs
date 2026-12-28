@@ -51,6 +51,43 @@ static class MaterialsModule
             return 0;
         });
 
+        lua.ModuleFunction("getSelectedMaterial", static (nint luaPtr) =>
+        {
+            var lua = Lua.FromIntPtr(luaPtr);
+            LuaInterface.Host.LevelCheck(lua);
+
+            var mat = LuaInterface.Host.SelectedMaterial;
+            if (mat is null) lua.PushNil();
+            else lua.PushString(mat.Name);
+            return 1;
+        });
+
+        lua.ModuleFunction("setSelectedMaterial", static (nint luaPtr) =>
+        {
+            var lua = Lua.FromIntPtr(luaPtr);
+            LuaInterface.Host.LevelCheck(lua);
+            var matDb = LuaInterface.Host.MaterialDatabase;
+
+            if (lua.IsInteger(1))
+            {
+                var matId = lua.CheckInteger(1);
+                if (matId < 1 || matId > matDb.Materials.Length)
+                    return lua.ErrorWhere("unknown material " + matId);
+
+                LuaInterface.Host.SelectedMaterial = matDb.GetMaterial((int) matId);
+            }
+            else
+            {
+                var matName = lua.CheckString(1);
+                var matInfo = matDb.GetMaterial(matName);
+                if (matInfo is null) return lua.ErrorWhere($"unknown material '{matName}'");
+
+                LuaInterface.Host.SelectedMaterial = matInfo;
+            }
+
+            return 0;
+        });
+
         lua.ModuleFunction("isInstalled", static (nint luaPtr) =>
         {
             var lua = Lua.FromIntPtr(luaPtr);

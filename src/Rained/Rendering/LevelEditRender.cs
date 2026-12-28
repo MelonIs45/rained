@@ -477,6 +477,28 @@ class LevelEditRender : IDisposable
         propRenderer.RenderLayer(srcLayer, alpha);
     }
 
+    /// <summary>
+    /// Render a translucent version of a prop that is not in the level.
+    /// </summary>
+    /// <param name="prop">The prop to render.</param>
+    /// <param name="mainFrame">The framebuffer to render into. This must be the active framebuffer.</param>
+    /// <param name="tmpFrame">The framebuffer to use for intermediate results.</param>
+    /// <param name="alpha">The opacity of the prop.</param>
+    public void RenderPropGhost(Prop prop, RlManaged.RenderTexture2D mainFrame, RlManaged.RenderTexture2D tmpFrame, int alpha)
+    {
+        // it is first rendered opaque into a different framebuffer so
+        // that the sublayers of the prop aren't visible through each other
+        Raylib.BeginTextureMode(tmpFrame);
+        Raylib.ClearBackground(Color.Blank);
+        propRenderer.RenderLayer([prop], prop.DepthOffset / 10, 255);
+
+        Raylib.BeginTextureMode(mainFrame);
+        Rlgl.PushMatrix();
+            Rlgl.LoadIdentity();
+            RlExt.DrawRenderTexture(tmpFrame, 0, 0, new Color(255, 255, 255, alpha));
+        Rlgl.PopMatrix();
+    }
+
     public void ClearFezTrunkRenderInfo()
     {
         fezTrunkInfo.Clear();

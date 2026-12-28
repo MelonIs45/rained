@@ -13,6 +13,15 @@ function rained.materials.getDefaultMaterialId() end
 ---@param material string|integer The name or ID of the material.
 function rained.materials.setDefaultMaterial(material) end
 
+---Get the name of the material that is currently selected in the tile editor.
+---Throws an error if a level is not active.
+---@return string? materialName
+function rained.materials.getSelectedMaterial() end
+
+---Select a material in the tile editor. Throws an error if the material was unrecognized, or if a level is not active.
+---@param material string|integer The name or ID of the material.
+function rained.materials.setSelectedMaterial(material) end
+
 ---Check if a material is installed.
 ---@param matName string The name to check.
 ---@return boolean

@@ -182,7 +182,25 @@ class Effect
     private int width, height;
     public int Width { get => width; }
     public int Height { get => height; }
+
+    /// <summary>
+    /// The matrix as painted by the user, not affected by Strength.
+    /// </summary>
     public float[,] Matrix;
+
+    /// <summary>
+    /// Percentage that the matrix is multiplied by when saving and rendering, from 0 to 100.
+    /// </summary>
+    public int Strength = 100;
+
+    // elements of binary effects can only be 0 or 100
+    public bool CanChangeStrength => !Data.binary;
+
+    /// <summary>
+    /// Get the matrix value at a given cell with Strength applied to it.
+    /// </summary>
+    public float GetScaledValue(int x, int y)
+        => Strength == 100 ? Matrix[x,y] : Matrix[x,y] * Strength / 100f;
 
     public int[] CustomValues;
 

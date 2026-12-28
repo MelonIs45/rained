@@ -43,6 +43,8 @@ interface IAPIHost
     public void ResizeLevel(int newWidth, int newHeight, int anchorX, int anchorY);
 
     public int SelectedEffect { get; set; }
+    public Tile? SelectedTile { get; set; }
+    public MaterialInfo? SelectedMaterial { get; set; }
     public IEnumerable<Prop> SelectedProps { get; }
     public bool IsPropSelected(Prop prop);
     public bool DeselectProp(Prop prop);
@@ -184,6 +186,18 @@ class APIGuiHost : IAPIHost
     public int SelectedEffect {
         get => RainEd.Instance.LevelView.GetEditor<EffectsEditor>().SelectedEffect;
         set => RainEd.Instance.LevelView.GetEditor<EffectsEditor>().SelectedEffect = value;
+    }
+
+    public Tile? SelectedTile
+    {
+        get => RainEd.Instance.LevelView.GetEditor<TileEditor>().SelectedTile;
+        set => RainEd.Instance.LevelView.GetEditor<TileEditor>().SelectTile(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    public MaterialInfo? SelectedMaterial
+    {
+        get => MaterialDatabase.GetMaterial(RainEd.Instance.LevelView.GetEditor<TileEditor>().SelectedMaterial);
+        set => RainEd.Instance.LevelView.GetEditor<TileEditor>().SelectMaterial(value ?? throw new ArgumentNullException(nameof(value)));
     }
 
     public IEnumerable<Prop> SelectedProps => RainEd.Instance.LevelView.GetEditor<PropEditor>().SelectedProps;
@@ -480,6 +494,10 @@ class APIBatchHost : IAPIHost
         get => _documents[_activeDocument].SelectedEffect;
         set => _documents[_activeDocument].SelectedEffect = value;
     }
+
+    // there is no tile editor in batch mode, so these only remember what was last set
+    public Tile? SelectedTile { get; set; }
+    public MaterialInfo? SelectedMaterial { get; set; }
 
     public IEnumerable<Prop> SelectedProps => _documents[_activeDocument].SelectedProps;
     public bool IsPropSelected(Prop prop)

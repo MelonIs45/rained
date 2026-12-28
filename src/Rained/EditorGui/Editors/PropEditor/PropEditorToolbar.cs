@@ -29,6 +29,9 @@ partial class PropEditor : IEditorMode
 
     private PropInit? selectedInit = null;
 
+    // true while the user is using the rotation input
+    private bool isRotationInputActive = false;
+
     private void PropItemPostRender(int propIndex, bool selected, bool pressed)
     {
         if (ImGui.BeginItemTooltip())
@@ -229,6 +232,54 @@ partial class PropEditor : IEditorMode
 
         if (ImGui.IsItemDeactivatedAfterEdit())
             changeRecorder.PushSettingsChanges();
+    }
+
+    /// <summary>
+    /// Input for the rotation of props in degrees. Each prop is rotated around its own center.
+    /// </summary>
+    /// <returns>True if the input is being used.</returns>
+    private bool RotationInput(Prop[] props)
+    {
+        static float GetDegrees(Prop prop)
+        {
+            var deg = prop.Rect.Rotation / MathF.PI * 180f % 360f;
+            if (deg < 0f) deg += 360f;
+
+            // hide floating point error, and don't show 360 as something different from 0
+            deg = MathF.Round(deg, 3);
+            return deg >= 360f ? 0f : deg;
+        }
+
+        var deg = GetDegrees(props[0]);
+        bool isSame = true;
+        for (int i = 1; i < props.Length; i++)
+        {
+            var diff = MathF.Abs(GetDegrees(props[i]) - deg);
+            if (MathF.Min(diff, 360f - diff) > 0.01f)
+            {
+                isSame = false;
+                break;
+            }
+        }
+
+        if (!isSame) deg = 0f;
+        bool changed = ImGui.DragFloat("Rotation", ref deg, 0.5f, 0f, 0f, isSame ? "%.2f deg" : "");
+        bool isActive = ImGui.IsItemActive();
+
+        // record must begin before anything is changed
+        if ((isActive || changed) && !isRotationInputActive && !changeRecorder.IsTransformActive)
+        {
+            changeRecorder.BeginTransform();
+            isRotationInputActive = true;
+        }
+
+        if (changed && isRotationInputActive && float.IsFinite(deg))
+        {
+            foreach (var prop in props)
+                prop.Rect.Rotation = deg / 180f * MathF.PI;
+        }
+
+        return isActive;
     }
 
     // this, specifically, is generic for both the items list and the field type,
@@ -784,6 +835,11 @@ partial class PropEditor : IEditorMode
             }
         }
         
+        // rotation can't be determined if a prop is warped
+        bool rotationActive = affineProps && RotationInput(selectedProps);
+        if (isRotationInputActive && !rotationActive)
+            EndRotationInput();
+
         // rope prop options, if they are all rope props
         if (ropeProps)
         {
@@ -1042,8 +1098,21 @@ partial class PropEditor : IEditorMode
         ImGui.PopItemWidth();
     }
 
+    private void EndRotationInput()
+    {
+        if (!isRotationInputActive) return;
+        isRotationInputActive = false;
+
+        if (changeRecorder.IsTransformActive)
+            changeRecorder.PushChanges();
+    }
+
     private void OptionsToolbar()
     {
+        // selection may have been removed while the input was active
+        if (isRotationInputActive && !SelectedProps.Any())
+            EndRotationInput();
+
         if (ImGui.Begin("Prop Options", ImGuiWindowFlags.NoFocusOnAppearing))
         {
             // prop transformation mode

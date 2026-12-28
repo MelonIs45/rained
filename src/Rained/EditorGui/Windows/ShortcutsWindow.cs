@@ -44,6 +44,7 @@ static partial class ShortcutsWindow
             ("Right Mouse", "Remove object"),
             ("Shift+Left Mouse", "Rect fill"),
             ("[FloodFill]+Left Mouse", "Flood fill"),
+            ("[GeometryLine]+Left Mouse", "Draw line from last placed cell"),
             ("[SwitchLayer]", "Cycle layers"),
             ("[ToggleLayer1]", "Toggle layer 1"),
             ("[ToggleLayer2]", "Toggle layer 2"),

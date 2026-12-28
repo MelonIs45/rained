@@ -404,6 +404,9 @@ class VanillaFileFormat : ILevelFileFormat
                         x++;
                     }
 
+                    // read original matrix and strength, if this effect has one
+                    ReadEffectStrength(effect, effectData);
+
                     // read effect options
                     var optionsData = (Lingo.LinearList)effectData["options"]!;
 
@@ -744,6 +747,60 @@ class VanillaFileFormat : ILevelFileFormat
         return loadResult;
     }
 
+    private static void WriteEffectMatrix(StringBuilder output, Effect effect, bool scaled)
+    {
+        for (int x = 0; x < effect.Width; x++)
+        {
+            if (x > 0) output.Append(", ");
+            output.Append('[');
+            for (int y = 0; y < effect.Height; y++)
+            {
+                if (y > 0) output.Append(", ");
+                var v = scaled ? effect.GetScaledValue(x, y) : effect.Matrix[x, y];
+                output.Append(v.ToString("0.0000", CultureInfo.InvariantCulture));
+            }
+            output.Append(']');
+        }
+    }
+
+    /// <summary>
+    /// Read the strength of an effect and the matrix from before the strength was applied.
+    /// To be called after the regular matrix was read.
+    /// </summary>
+    private static void ReadEffectStrength(Effect effect, Lingo.PropertyList effectData)
+    {
+        if (!effectData.TryGetValue("rainedStrength", out var strengthData) ||
+            !effectData.TryGetValue("rainedMtrx", out var matrixData) ||
+            matrixData is not Lingo.LinearList columns)
+            return;
+
+        if (!effect.CanChangeStrength || columns.Count != effect.Width) return;
+
+        var strength = Math.Clamp(Lingo.LingoNumber.AsInt(strengthData), 0, 100);
+        var original = new float[effect.Width, effect.Height];
+
+        for (int x = 0; x < effect.Width; x++)
+        {
+            if (columns[x] is not Lingo.LinearList column || column.Count != effect.Height) return;
+
+            for (int y = 0; y < effect.Height; y++)
+            {
+                original[x,y] = Lingo.LingoNumber.AsFloat(column[y]);
+
+                // if they don't match, then the level was edited by a program that doesn't know
+                // about the original matrix. in that case, it is outdated.
+                if (MathF.Abs(original[x,y] * strength / 100f - effect.Matrix[x,y]) > 0.001f)
+                {
+                    Log.UserLogger.Warning("Effect '{Name}' was modified by another program, so its strength was reset", effect.Data.name);
+                    return;
+                }
+            }
+        }
+
+        effect.Strength = strength;
+        effect.Matrix = original;
+    }
+
     private readonly static string[] layerEnums = new string[]
     {
         "All", "1", "2", "3", "1:st and 2:nd", "2:nd and 3:rd"
@@ -905,18 +962,18 @@ class VanillaFileFormat : ILevelFileFormat
             );
 
             // matrix data
-            for (int x = 0; x < level.Width; x++)
-            {
-                if (x > 0) output.Append(", ");
-                output.Append('[');
-                for (int y = 0; y < level.Height; y++)
-                {
-                    if (y > 0) output.Append(", ");
-                    output.Append(effect.Matrix[x, y].ToString("0.0000", CultureInfo.InvariantCulture));
-                }
-                output.Append(']');
-            }
+            WriteEffectMatrix(output, effect, scaled: true);
             output.Append("], ");
+
+            // the renderer only knows about the matrix, so Strength is already applied to it.
+            // the original matrix is written alongside it so that Strength can be changed later
+            // without losing data. other programs ignore these two properties.
+            if (effect.Strength != 100)
+            {
+                output.AppendFormat("#rainedStrength: {0}, #rainedMtrx: [", effect.Strength);
+                WriteEffectMatrix(output, effect, scaled: false);
+                output.Append("], ");
+            }
 
             // effect options
             output.Append("#Options: [[\"Delete/Move\", [\"Delete\", \"Move Back\", \"Move Forth\"], \"\"]");

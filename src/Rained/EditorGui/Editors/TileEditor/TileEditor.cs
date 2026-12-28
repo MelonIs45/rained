@@ -407,6 +407,33 @@ partial class TileEditor : IEditorMode
         CellSelection.Instance?.DrawStatusBar();
     }
 
+    /// <summary>
+    /// The currently selected tile.
+    /// </summary>
+    public Assets.Tile? SelectedTile => GetEditMode<TileEditMode>().SelectedTile;
+
+    /// <summary>
+    /// The ID of the currently selected material.
+    /// </summary>
+    public int SelectedMaterial => GetEditMode<MaterialEditMode>().SelectedMaterial;
+
+    public void SelectTile(Assets.Tile tile)
+    {
+        var tileEdit = GetEditMode<TileEditMode>();
+        tileEdit.SelectTile(tile);
+        tileEdit.SelectedTileGroup = tile.Category.Index;
+    }
+
+    public void SelectMaterial(Assets.MaterialInfo material)
+    {
+        var matEdit = GetEditMode<MaterialEditMode>();
+        matEdit.SelectedMaterial = material.ID;
+
+        var group = RainEd.Instance.MaterialDatabase.Categories.IndexOf(material.Category);
+        if (group != -1)
+            matEdit.SelectedGroup = group;
+    }
+
     private T GetEditMode<T>() where T : TileEditorMode
     {
         return GetEditMode<T>(out _);

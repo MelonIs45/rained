@@ -717,6 +717,10 @@ static class PreferencesWindow
                 ImGui.EndTooltip();
             }
 
+            bool propPlacementPreview = prefs.PropPlacementPreview;
+            if (ImGui.Checkbox("Show prop preview at the cursor", ref propPlacementPreview))
+                prefs.PropPlacementPreview = propPlacementPreview;
+
             bool hideScreenSize = prefs.HideScreenSize;
             if (ImGui.Checkbox("Hide screen size parameters in the resize window", ref hideScreenSize))
                 prefs.HideScreenSize = hideScreenSize;
@@ -1147,6 +1151,7 @@ static class PreferencesWindow
         ShortcutButton(KeyShortcut.ToggleMirrorX);
         ShortcutButton(KeyShortcut.ToggleMirrorY);
         ShortcutButton(KeyShortcut.FloodFill);
+        ShortcutButton(KeyShortcut.GeometryLine);
         ImGui.Separator();
         ShortcutButton(KeyShortcut.ToolWall);
         ShortcutButton(KeyShortcut.ToolShortcutEntrance);

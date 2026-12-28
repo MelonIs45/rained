@@ -254,6 +254,14 @@ static class LevelModule
                     lua.PushInteger(LuaInterface.Host.LevelCheck(lua).TileSeed);
                     break;
 
+                case "lightAngle":
+                    lua.PushNumber(LuaInterface.Host.LevelCheck(lua).LightAngle);
+                    break;
+
+                case "lightDistance":
+                    lua.PushNumber(LuaInterface.Host.LevelCheck(lua).LightDistance);
+                    break;
+
                 case "borderLeft":
                     lua.PushInteger(LuaInterface.Host.LevelCheck(lua).BufferTilesLeft);
                     break;
@@ -322,6 +330,29 @@ static class LevelModule
                         0, 400
                     );
                     break;
+
+                case "lightAngle":
+                {
+                    var angle = lua.CheckNumber(3);
+                    if (!double.IsFinite(angle))
+                        return lua.ErrorWhere("lightAngle must be a finite number");
+
+                    // wrap to [0, 2pi), the range that the light editor works with
+                    angle %= Math.Tau;
+                    if (angle < 0.0) angle += Math.Tau;
+                    LuaInterface.Host.LevelCheck(lua).LightAngle = (float) angle;
+                    break;
+                }
+
+                case "lightDistance":
+                {
+                    var dist = lua.CheckNumber(3);
+                    if (!double.IsFinite(dist))
+                        return lua.ErrorWhere("lightDistance must be a finite number");
+
+                    LuaInterface.Host.LevelCheck(lua).LightDistance = (float) Math.Clamp(dist, 1.0, Level.MaxLightDistance);
+                    break;
+                }
 
                 case "borderLeft":
                     LuaInterface.Host.LevelCheck(lua).BufferTilesLeft = Math.Max( 0, (int) lua.CheckNumber(3) );

@@ -431,6 +431,16 @@ class EffectsEditor : IEditorMode
                         hadChanged = true;
                 }
 
+                // strength
+                if (effect.CanChangeStrength)
+                {
+                    ImGui.SliderInt("Strength", ref effect.Strength, 0, 100, "%i%%", ImGuiSliderFlags.AlwaysClamp);
+                    if (ImGui.IsItemDeactivatedAfterEdit())
+                        hadChanged = true;
+
+                    ImGui.SetItemTooltip("Multiplies the entire effect matrix.\nThe matrix that you painted is kept.");
+                }
+
                 // seed
                 ImGui.SliderInt("Seed", ref effect.Seed, 0, 500);
                 if (ImGui.IsItemDeactivatedAfterEdit())
@@ -605,7 +615,7 @@ class EffectsEditor : IEditorMode
             {
                 for (int y = 0; y < level.Height; y++)
                 {
-                    int v = (int)(effect.Matrix[x, y] / 100f * 255f);
+                    int v = (int)(effect.GetScaledValue(x, y) / 100f * 255f);
                     if (matrixPixels[x, y] == v) continue;
 
                     matrixPixels[x, y] = v;

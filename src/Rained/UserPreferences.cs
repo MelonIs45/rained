@@ -320,6 +320,7 @@ class UserPreferences
     }
 
     public bool DoubleClickToCreateProp { get; set; } = false;
+    public bool PropPlacementPreview { get; set; } = true;
     public bool TilePlacementModeToggle { get; set; } = false;
     public bool RemoveCameraAngleLimit { get; set; } = false;
 

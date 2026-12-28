@@ -458,6 +458,10 @@ static class EffectsModule
                     break;
                 }
 
+                case "strength":
+                    lua.PushInteger(eff.Strength);
+                    break;
+
                 case "clone":
                     lua.PushCFunction(static (nint luaPtr) =>
                     {
@@ -469,9 +473,9 @@ static class EffectsModule
                             AffectGradientsAndDecals = eff.AffectGradientsAndDecals,
                             Is3D = eff.Is3D,
                             Layer = eff.Layer,
-                            Matrix = eff.Matrix,
                             PlantColor = eff.PlantColor,
                             Seed = eff.Seed,
+                            Strength = eff.Strength,
                             CustomValues = (int[])eff.CustomValues.Clone()
                         };
 
@@ -797,8 +801,19 @@ static class EffectsModule
         lua.ModuleFunction("__newindex", static (nint luaPtr) =>
         {
             var lua = Lua.FromIntPtr(luaPtr);
-            var cam = wrap.GetRef(lua, 1);
+            var eff = wrap.GetRef(lua, 1);
             var k = lua.CheckString(2);
+
+            if (k == "strength")
+            {
+                if (!eff.CanChangeStrength)
+                    return lua.ErrorWhere($"strength of effect '{eff.Data.name}' can't be changed");
+
+                var strength = Math.Clamp((int) lua.CheckNumber(3), 0, 100);
+                ConfigChange(eff);
+                eff.Strength = strength;
+                return 0;
+            }
             
             return lua.ErrorWhere($"unknown field \"{k}\"");
         });

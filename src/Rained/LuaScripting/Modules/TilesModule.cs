@@ -186,6 +186,32 @@ static class TilesModule
         });
         lua.SetField(-2, "getTilesInCategory");
 
+        // getSelectedTile
+        LuaHelpers.PushLuaFunction(lua, static (KeraLua.Lua lua) =>
+        {
+            LuaInterface.Host.LevelCheck(lua);
+
+            var tile = LuaInterface.Host.SelectedTile;
+            if (tile is null) lua.PushNil();
+            else lua.PushString(tile.Name);
+            return 1;
+        });
+        lua.SetField(-2, "getSelectedTile");
+
+        // setSelectedTile
+        LuaHelpers.PushLuaFunction(lua, static (KeraLua.Lua lua) =>
+        {
+            LuaInterface.Host.LevelCheck(lua);
+
+            var tileName = lua.CheckString(1);
+            if (!LuaInterface.Host.TileDatabase.HasTile(tileName))
+                throw new LuaHelpers.LuaErrorException($"tile '{tileName}' is not recognized");
+
+            LuaInterface.Host.SelectedTile = LuaInterface.Host.TileDatabase.GetTileFromName(tileName);
+            return 0;
+        });
+        lua.SetField(-2, "setSelectedTile");
+
         // set rained.tiles
         lua.SetField(-2, "tiles");
     }

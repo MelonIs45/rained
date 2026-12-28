@@ -115,6 +115,12 @@ class GeometryEditor : IEditorMode
     private int toolRectY;
     private int lastMouseX, lastMouseY;
 
+    // line tool - draws a line starting from the last cell a tool was used on
+    private bool hasLineOrigin = false;
+    private int lineOriginX, lineOriginY;
+    private Tool lineOriginTool;
+    private bool isToolLineActive = false;
+
     private readonly bool[] layerMask;
     public bool[] LayerMask => layerMask;
     
@@ -201,6 +207,8 @@ class GeometryEditor : IEditorMode
     {
         isToolActive = false;
         isToolRectActive = false;
+        isToolLineActive = false;
+        hasLineOrigin = false;
         mirrorDrag = 0;
         window.CellChangeRecorder.TryPushChange();
 
@@ -226,6 +234,7 @@ class GeometryEditor : IEditorMode
     {
         mirrorOriginX = RainEd.Instance.Level.Width;
         mirrorOriginY = RainEd.Instance.Level.Height;
+        hasLineOrigin = false;
     }
 
     private int ClosestActiveLayer()
@@ -452,6 +461,9 @@ class GeometryEditor : IEditorMode
                     if (ToolCanRectPlace(selectedTool))
                         window.WriteStatus("Shift+Drag to fill rect");
                     
+                    if (hasLineOrigin && !KeyShortcuts.Active(KeyShortcut.GeometryLine))
+                        window.WriteStatus(KeyShortcuts.GetShortcutString(KeyShortcut.GeometryLine) + "+Click to draw line");
+
                     if (ToolCanFloodFill(selectedTool))
                         window.WriteStatus(KeyShortcuts.GetShortcutString(KeyShortcut.FloodFill) + "+Click to flood fill");
                     
@@ -773,6 +785,31 @@ class GeometryEditor : IEditorMode
             {
                 isToolRectActive = false;
 
+                // the origin only applies to the tool that was used to place it
+                if (hasLineOrigin && lineOriginTool != selectedTool)
+                    hasLineOrigin = false;
+
+                bool lineMode = KeyShortcuts.Active(KeyShortcut.GeometryLine) && !isToolActive;
+                if (lineMode)
+                {
+                    if (hasLineOrigin)
+                    {
+                        window.WriteStatus("Click to draw line");
+                        Rasterization.Bresenham(lineOriginX, lineOriginY, window.MouseCx, window.MouseCy, (x, y) =>
+                        {
+                            Raylib.DrawRectangleLinesEx(
+                                new Rectangle(x * Level.TileSize, y * Level.TileSize, Level.TileSize, Level.TileSize),
+                                1f / window.ViewZoom,
+                                Color.White
+                            );
+                        });
+                    }
+                    else
+                    {
+                        window.WriteStatus("Click to place line origin");
+                    }
+                }
+
                 // draw grid cursor
                 Raylib.DrawRectangleLinesEx(
                     new Rectangle(window.MouseCx * Level.TileSize, window.MouseCy * Level.TileSize, Level.TileSize, Level.TileSize),
@@ -788,10 +825,19 @@ class GeometryEditor : IEditorMode
                     isClicked = true;
                     isErasing = KeyShortcuts.Active(KeyShortcut.RightMouse);
                     isToolActive = true;
+                    isToolLineActive = false;
                     window.CellChangeRecorder.BeginChange();
+
+                    if (lineMode && hasLineOrigin)
+                    {
+                        isToolLineActive = true;
+                        ApplyToolLine(lineOriginX, lineOriginY, window.MouseCx, window.MouseCy);
+                        SetLineOrigin(window.MouseCx, window.MouseCy);
+                    }
                 }
                 
-                if (isToolActive)
+                // after a line is drawn, do nothing else until the mouse is released
+                if (isToolActive && !isToolLineActive)
                 {
                     if (isClicked || window.MouseCx != lastMouseX || window.MouseCy != lastMouseY)
                     {
@@ -833,6 +879,7 @@ class GeometryEditor : IEditorMode
                             }
 
                             Rasterization.Bresenham(lastMouseX, lastMouseY, window.MouseCx, window.MouseCy, plotFunc);
+                            SetLineOrigin(window.MouseCx, window.MouseCy);
                         }
                     }
                 }
@@ -842,6 +889,7 @@ class GeometryEditor : IEditorMode
         if (isToolActive && !isMouseDown)
         {
             isToolActive = false;
+            isToolLineActive = false;
             window.CellChangeRecorder.PushChange();
         }
 
@@ -874,6 +922,37 @@ class GeometryEditor : IEditorMode
             var col = new Vector4(LayerColors[i].R / 255f, LayerColors[i].G / 255f, LayerColors[i].B / 255f, layerMask[i] ? 1f : 0.2f);
             drawList.AddRectFilled(pos, pos + Vector2.One * 6f * Boot.WindowScale, ImGui.ColorConvertFloat4ToU32(col));
         }
+    }
+
+    private void SetLineOrigin(int x, int y)
+    {
+        hasLineOrigin = true;
+        lineOriginX = x;
+        lineOriginY = y;
+        lineOriginTool = selectedTool;
+    }
+
+    private void ApplyToolLine(int x0, int y0, int x1, int y1)
+    {
+        bool isFirst = true;
+
+        Rasterization.Bresenham(x0, y0, x1, y1, (x, y) =>
+        {
+            // the origin was already handled when it was placed. using the tool on it again
+            // would undo it for the tools that toggle.
+            if (isFirst && (x0 != x1 || y0 != y1))
+            {
+                isFirst = false;
+                return;
+            }
+
+            if (isErasing)
+                Erase(x, y);
+            else
+                // pressed is false so that tools which toggle continue doing what
+                // they did on the origin
+                ActivateTool(selectedTool, x, y, false);
+        });
     }
 
     private int GetMirroredPositions(int tx, int ty, ref Span<(int x, int y)> positions)

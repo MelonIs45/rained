@@ -86,6 +86,15 @@ class LightEditor : IEditorMode
 
     public void ChangeLevel(Level newLevel) {}
 
+    /// <summary>
+    /// Call when the light parameters were changed by something other than this editor.
+    /// </summary>
+    public void UpdateParametersSnapshot()
+    {
+        if (changeRecorders.TryGetValue(RainEd.Instance.Level, out var changeRecorder))
+            changeRecorder.UpdateParametersSnapshot();
+    }
+
     public void Load()
     {
         if (!RainEd.Instance.Level.LightMap.IsLoaded)

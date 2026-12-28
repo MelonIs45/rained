@@ -12,6 +12,8 @@
 ---@field waterLevel integer The height of the water from the bottom of the level.
 ---@field isWaterInFront boolean True if water renders in front of the level. Otherwise, it will render behind the first work layer.
 ---@field tileSeed integer The seed used for procedurally generating tile graphics when rendering. Clamped to the range [0, 400].
+---@field lightAngle number The angle of the light in radians, clockwise. Wrapped to the range [0, 2*pi).
+---@field lightDistance number The distance of the light. Clamped to the range [1, 10].
 ---@field borderLeft integer The offset of the left side of the border from the same side of the level. Clamped to be at least 0.
 ---@field borderTop integer The offset of the top side of the border from the same side of the level. Clamped to be at least 0.
 ---@field borderRight integer The offset of the right side of the border from the same side of the level. Clamped to be at least 0.

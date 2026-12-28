@@ -104,6 +104,8 @@ partial class PropEditor : IEditorMode
     private PropFezTree[]? activeFezTrunks;
     private bool isModeMouseDown = false;
 
+    private Prop? placementPreviewProp = null;
+
     public PropEditor(LevelWindow window)
     {
         this.window = window;
@@ -533,6 +535,67 @@ partial class PropEditor : IEditorMode
         return isGizmoHovered;
     }
 
+    // where a new prop will be placed if the user were to create one
+    private Vector2 GetPlacementPosition()
+    {
+        var createPos = window.MouseCellFloat;
+        
+        var snap = GetSnapValue(snappingMode);
+        if (snap > 0)
+        {
+            createPos.X = MathF.Round(createPos.X / snap) * snap;
+            createPos.Y = MathF.Round(createPos.Y / snap) * snap;
+        }
+
+        return createPos;
+    }
+
+    private int GetPlacementDepth()
+    {
+        // if a prop is selected while adding a new one, the new prop will copy
+        // the depth offset value of the old prop. also make sure that it is on the same
+        // work layer.
+        if (initDepth != -1 && (int)Math.Floor(initDepth / 10f) == window.WorkLayer)
+            return initDepth;
+
+        return window.WorkLayer * 10;
+    }
+
+    /// <summary>
+    /// Draw a preview of the prop that will be created at the cursor.
+    /// </summary>
+    private void DrawPlacementPreview(RlManaged.RenderTexture2D mainFrame, RlManaged.RenderTexture2D tmpFrame)
+    {
+        if (!RainEd.Instance.Preferences.PropPlacementPreview) return;
+        if (selectedInit is null || selectedObjects.Count > 0) return;
+        if (!window.IsViewportHovered || isMouseDragging || transformMode is not null) return;
+
+        var pos = GetPlacementPosition();
+        var depth = GetPlacementDepth();
+
+        if (placementPreviewProp is null ||
+            placementPreviewProp.PropInit != selectedInit ||
+            placementPreviewProp.Rect.Center != pos ||
+            placementPreviewProp.DepthOffset != depth)
+        {
+            // random variations, rotations, and flips are not applied to
+            // the preview because they are only decided when the prop is created.
+            placementPreviewProp = new Prop(selectedInit, pos, new Vector2(selectedInit.Width, selectedInit.Height))
+            {
+                DepthOffset = depth
+            };
+
+            // create the model for rope-type props
+            placementPreviewProp.TickRopeSimulation();
+        }
+
+        window.Renderer.RenderPropGhost(placementPreviewProp, mainFrame, tmpFrame, 140);
+
+        var pts = placementPreviewProp.QuadPoints;
+        for (int i = 0; i < 4; i++)
+            Raylib.DrawLineV(pts[i] * Level.TileSize, pts[(i + 1) % 4] * Level.TileSize, OutlineColors[1]);
+    }
+
     private void BeginTransformMode(ITransformMode mode)
     {
         if (transformMode is not null)
@@ -590,6 +653,7 @@ partial class PropEditor : IEditorMode
             ActiveLayer = window.WorkLayer,
             LayerOffset = 0
         });
+        DrawPlacementPreview(mainFrame, layerFrames[window.WorkLayer]);
         levelRender.RenderGrid();
         levelRender.RenderBorder();
         levelRender.RenderCameraBorders();
@@ -1157,32 +1221,15 @@ partial class PropEditor : IEditorMode
             {
                 if (createProp && prefs.DoubleClickToCreateProp) isDoubleClick = false;
 
-                var createPos = window.MouseCellFloat;
-                
-                var snap = GetSnapValue(snappingMode);
-                if (snap > 0)
-                {
-                    createPos.X = MathF.Round(createPos.X / snap) * snap;
-                    createPos.Y = MathF.Round(createPos.Y / snap) * snap;
-                
-                }
+                var createPos = GetPlacementPosition();
+
                 if (selectedInit is not null)
                 {
                     changeRecorder.BeginListChange();
 
-                    int propDepth = window.WorkLayer * 10;
-
-                    // if a prop is selected while adding a new one, the new prop will copy
-                    // the depth offset value of the old prop. also make sure that it is on the same
-                    // work layer.
-                    if (initDepth != -1 && (int)Math.Floor(initDepth / 10f) == window.WorkLayer)
-                    {
-                        propDepth = initDepth;
-                    }
-
                     var prop = new Prop(selectedInit, createPos, new Vector2(selectedInit.Width, selectedInit.Height))
                     {
-                        DepthOffset = propDepth
+                        DepthOffset = GetPlacementDepth()
                     };
                     prop.Randomize();
 

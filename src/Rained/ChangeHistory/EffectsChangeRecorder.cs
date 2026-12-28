@@ -10,6 +10,7 @@ struct EffectConfigData
     public bool AffectGradientsAndDecals;
     public int[] CustomValues;
     public int Seed;
+    public int Strength;
 
     public EffectConfigData(Effect effect)
     {
@@ -18,6 +19,7 @@ struct EffectConfigData
         PlantColor = effect.PlantColor;
         CustomValues = new int[effect.CustomValues.Length];
         Seed = effect.Seed;
+        Strength = effect.Strength;
         AffectGradientsAndDecals = effect.AffectGradientsAndDecals;
 
         for (int i = 0; i < effect.CustomValues.Length; i++)
@@ -32,6 +34,7 @@ struct EffectConfigData
         effect.Is3D = Is3D;
         effect.PlantColor = PlantColor;
         effect.Seed = Seed;
+        effect.Strength = Strength;
         effect.AffectGradientsAndDecals = AffectGradientsAndDecals;
 
         for (int i = 0; i < CustomValues.Length; i++)
