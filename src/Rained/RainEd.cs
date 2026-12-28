@@ -163,6 +163,24 @@ sealed class RainEd
     private float animationInterval = float.PositiveInfinity;
     private readonly Timer animationTimer = new(static _ => Boot.Window.SilkWindow.ContinueEvents());
 
+    // checks for changes to the theme of the operating system, since the main thread
+    // may be asleep when it happens
+    private readonly Timer systemThemeTimer;
+    private Glib.WindowTheme lastSystemTheme = Glib.Window.SystemTheme;
+    private volatile bool systemThemeChanged = false;
+
+    private void CheckSystemTheme(object? _)
+    {
+        if (!Preferences.SyncThemeWithSystem) return;
+
+        var theme = Glib.Window.SystemTheme;
+        if (theme == lastSystemTheme) return;
+
+        lastSystemTheme = theme;
+        systemThemeChanged = true;
+        NeedScreenRefresh();
+    }
+
     /// <summary>
     /// True if the window currently has input focus.
     /// </summary>
@@ -281,6 +299,7 @@ sealed class RainEd
         }
 
         Preferences.ApplyTheme();
+        systemThemeTimer = new Timer(CheckSystemTheme, null, 2000, 2000);
 
         // load asset database
         AssetDataPath = Preferences.DataPath;
@@ -518,6 +537,7 @@ sealed class RainEd
 
     public void Shutdown()
     {
+        systemThemeTimer.Dispose();
         animationTimer.Dispose();
 
         Autotiles.SaveConfig();
@@ -1058,6 +1078,14 @@ sealed class RainEd
                 LoadLevel(path);
             
             ipcLevelPathList = null;
+        }
+
+        if (systemThemeChanged)
+        {
+            systemThemeChanged = false;
+            Boot.Window.RefreshTheme();
+            Preferences.ApplyTheme();
+            ThemeEditor.SaveRef();
         }
 
         EditorWindow.UpdateMouseState();

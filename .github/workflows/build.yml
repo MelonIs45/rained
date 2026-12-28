@@ -47,7 +47,7 @@ jobs:
       with:
         python-version: '3.13'
     - name: Apply Drizzle patch
-      run: git -C src/Drizzle apply ../../patches/drizzle-image-loading.patch
+      run: git -C src/Drizzle apply ../../patches/drizzle.patch
     - name: Restore dependencies
       run: |
         cd src/Drizzle
@@ -95,7 +95,7 @@ jobs:
       with:
         python-version: '3.13'
     - name: Apply Drizzle patch
-      run: git -C src/Drizzle apply ../../patches/drizzle-image-loading.patch
+      run: git -C src/Drizzle apply ../../patches/drizzle.patch
     - name: Restore dependencies
       run: |
         cd src/Drizzle

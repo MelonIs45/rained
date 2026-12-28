@@ -12,7 +12,7 @@ partial class FileBrowser
     {
         Back, Forward, Up, Close, Refresh,
         Folder, File, Slugcat, TextCursor, Lua,
-        Pin, PinOutline
+        Pin, PinOutline, SystemPicker
     };
 
     private bool isOpen = false;
@@ -52,6 +52,7 @@ partial class FileBrowser
     private bool openOverwritePopup = false;
     private string overwriteFileName = "";
     private string errorMsg = string.Empty;
+    private Task<string[]>? systemPicker = null;
 
     public enum OpenMode
     {
@@ -603,6 +604,17 @@ partial class FileBrowser
                 ImGui.EndPopup();
             }
 
+            // system file picker
+            if (NativeFileDialog.IsSupported)
+            {
+                ImGui.SameLine();
+                ImGui.BeginDisabled(systemPicker is not null);
+                if (ImGuiExt.ImageButtonRect("SystemPicker", icons, iconSize, iconSize, GetIconRect(IconName.SystemPicker), textColor))
+                    OpenSystemPicker();
+                ImGui.EndDisabled();
+                ImGui.SetItemTooltip("Use System File Picker");
+            }
+
             // current path
             ImGui.SameLine();
             if (enterPath || showPathInput)
@@ -977,6 +989,8 @@ partial class FileBrowser
                 }
             }
 
+            UpdateSystemPicker();
+
             // show overwrite popup
             if (openOverwritePopup)
             {
@@ -1036,6 +1050,92 @@ partial class FileBrowser
         }
 
         return false;
+    }
+
+    private void OpenSystemPicker()
+    {
+        // the file name includes the name of a file that was entered or selected
+        var filters = fileFilters.Select(x => (x.FullText, string.Join(';', x.AllowedExtensions.Select(ext => "*" + ext)))).ToArray();
+
+        systemPicker = NativeFileDialog.ShowAsync(
+            owner: Boot.Window.Win32Handle,
+            mode: mode switch
+            {
+                OpenMode.Write => NativeFileDialog.DialogMode.Save,
+                OpenMode.Read => NativeFileDialog.DialogMode.Open,
+                OpenMode.MultiRead => NativeFileDialog.DialogMode.OpenMultiple,
+                OpenMode.Directory => NativeFileDialog.DialogMode.Folder,
+                OpenMode.MultiDirectory => NativeFileDialog.DialogMode.MultipleFolders,
+                _ => throw new Exception("Invalid open mode")
+            },
+            directory: cwd,
+            fileName: mode == OpenMode.Write ? nameBuf : "",
+            filters: filters,
+            filterIndex: Math.Max(fileFilters.IndexOf(selectedFilter), 0)
+        );
+    }
+
+    private void UpdateSystemPicker()
+    {
+        if (systemPicker is null) return;
+
+        if (!systemPicker.IsCompleted)
+        {
+            // keep checking for the result
+            RainEd.Instance?.RequestAnimationFrame(10f);
+            return;
+        }
+
+        var task = systemPicker;
+        systemPicker = null;
+
+        if (task.IsFaulted)
+        {
+            Log.Error("System file picker failed:\n{Error}", task.Exception);
+            openErrorPopup = true;
+            errorMsg = "Could not open the system file picker";
+            return;
+        }
+
+        // canceling only closes the system picker
+        var paths = task.Result;
+        if (paths.Length == 0) return;
+
+        switch (mode)
+        {
+            case OpenMode.Directory:
+            case OpenMode.MultiDirectory:
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    if (!Path.EndsInDirectorySeparator(paths[i]))
+                        paths[i] += Path.DirectorySeparatorChar;
+                }
+                break;
+
+            case OpenMode.Write:
+            {
+                // the file type could have been changed in the system picker
+                var ext = Path.GetExtension(paths[0]);
+                if (fileFilters.Any(x => x.AllowedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase)))
+                    break;
+
+                // the system picker already asked if the file should be overwritten,
+                // but not if the name has to be changed.
+                var path = Path.Combine(Path.GetDirectoryName(paths[0])!, selectedFilter.Enforce(Path.GetFileName(paths[0])));
+                if (path != paths[0] && File.Exists(path))
+                {
+                    openOverwritePopup = true;
+                    overwriteFileName = path;
+                    return;
+                }
+
+                paths[0] = path;
+                break;
+            }
+        }
+
+        isDone = true;
+        callbackData = paths;
     }
 
     private void SelectIndex(int idx)

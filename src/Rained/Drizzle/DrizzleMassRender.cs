@@ -24,6 +24,11 @@ class DrizzleMassRender : IDisposable
     private readonly string[] levelPaths;
     // private readonly int maxDegreeOfParallelism;
 
+    /// <summary>
+    /// Render with the camera angles used for RegionKit's LevelLayerFour object.
+    /// </summary>
+    public bool LayerFour { get; init; } = false;
+
     private readonly int _maxThreads;
     private readonly int _threadStackSize = DrizzleManager.UseCustomStackSize ? DrizzleManager.ThreadStackSize : 0;
     private int _levelsCompleted = 0;
@@ -118,6 +123,7 @@ class DrizzleMassRender : IDisposable
 
             using var tmpDir = DrizzleManager.ConvertToDrizzle(param.levelPath, out var levelTxt);
             EditorRuntimeHelpers.RunLoadLevel(runtime, levelTxt);
+            DrizzleManager.SetLayerFour(movie, LayerFour);
 
             var renderer = new LevelRenderer(runtime, null);
 
@@ -265,7 +271,7 @@ class DrizzleMassRender : IDisposable
     }
 
     record LevelStat(string name, int status, TimeSpan elapsed);
-    public static int ConsoleRender(string[] paths, int maxConcurrency)
+    public static int ConsoleRender(string[] paths, int maxConcurrency, bool layerFour = false)
     {
         int exitCode = 0;
 
@@ -311,7 +317,7 @@ class DrizzleMassRender : IDisposable
                     LuaScripting.Modules.RainedModule.PostRenderCallback(
                         sourceTxt: level.LevelFile,
                         dstTxt: Path.Combine(AssetDataPath.GetPath(), "Levels", levelName + ".txt"),
-                        dstPngs: level.Cameras.Select(x => levelsPath + $"{levelName}_{x}.png").ToArray()
+                        dstPngs: level.Cameras.Select(x => levelsPath + DrizzleManager.GetScreenFileName(levelName, x, layerFour)).ToArray()
                     );
 
                     lock (lockDummy)
@@ -342,7 +348,7 @@ class DrizzleMassRender : IDisposable
         {
             Directory.CreateDirectory(Path.Combine(AssetDataPath.GetPath(), "Levels"));
 
-            using var massRender = new Drizzle.DrizzleMassRender([..files], maxConcurrency, prog, cancelSource.Token);
+            using var massRender = new Drizzle.DrizzleMassRender([..files], maxConcurrency, prog, cancelSource.Token) { LayerFour = layerFour };
 
             Console.WriteLine("Initializing zygote runtime...");
             var zygote = DrizzleManager.GetRuntime(false);

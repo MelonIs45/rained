@@ -251,14 +251,14 @@ namespace Rained
                 if (bootOptions.Files.Count == 1 && !Directory.Exists(bootOptions.Files[0]))
                 {
                     Log.Information("====== Standalone render ======");
-                    Drizzle.DrizzleRender.ConsoleRender(bootOptions.Files[0]);
+                    Drizzle.DrizzleRender.ConsoleRender(bootOptions.Files[0], bootOptions.RenderLayerFour);
                 }
 
                 // mass render
                 else
                 {
                     Log.Information("====== Standalone mass render ======");
-                    Drizzle.DrizzleMassRender.ConsoleRender([..bootOptions.Files], bootOptions.RenderThreads);
+                    Drizzle.DrizzleMassRender.ConsoleRender([..bootOptions.Files], bootOptions.RenderThreads, bootOptions.RenderLayerFour);
                 }
             }
             catch (Drizzle.DrizzleRenderException e)
@@ -441,7 +441,7 @@ namespace Rained
                     var colorMask = Glib.Texture.Load(Path.Combine(AssetsPath,"splash-screen-colormask.png"));
 
                     // get theme filepath
-                    var themeName = prefs?.Theme ?? "Dark";
+                    var themeName = prefs?.ActiveTheme ?? "Dark";
                     var themeFilePath = Path.Combine(ConfigPath, "themes", themeName + ".jsonc");
                     if (!File.Exists(themeFilePath)) themeFilePath = Path.Combine(ConfigPath, "themes", themeName + ".json");
 

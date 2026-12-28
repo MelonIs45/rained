@@ -175,6 +175,14 @@ namespace Glib.ImGui
                     case Glib.MouseButton.Middle:
                         io.AddMouseButtonEvent(2, true);
                         break;
+
+                    case Glib.MouseButton.X1:
+                        io.AddMouseButtonEvent(3, true);
+                        break;
+
+                    case Glib.MouseButton.X2:
+                        io.AddMouseButtonEvent(4, true);
+                        break;
                 };
             };
 
@@ -200,6 +208,14 @@ namespace Glib.ImGui
 
                     case Glib.MouseButton.Middle:
                         io.AddMouseButtonEvent(2, false);
+                        break;
+
+                    case Glib.MouseButton.X1:
+                        io.AddMouseButtonEvent(3, false);
+                        break;
+
+                    case Glib.MouseButton.X2:
+                        io.AddMouseButtonEvent(4, false);
                         break;
                 };
             };

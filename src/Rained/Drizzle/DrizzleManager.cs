@@ -154,6 +154,22 @@ static class DrizzleManager
     }
 
     /// <summary>
+    /// Set if levels are rendered with the camera angles used for RegionKit's LevelLayerFour object.
+    /// Must be called after the level was loaded into the runtime. Since the runtime may be reused,
+    /// it needs to be called for normal renders as well.
+    /// </summary>
+    public static void SetLayerFour(MovieScript movie, bool enabled)
+    {
+        movie.ldEvilCangleLayer = new LingoNumber(enabled ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Get the file name of a rendered screen.
+    /// </summary>
+    public static string GetScreenFileName(string levelName, int camera, bool layerFour)
+        => $"{levelName}_{camera}{(layerFour ? "_llf" : "")}.png";
+
+    /// <summary>
     /// Convert level file to Drizzle (aka vanilla) format.
     /// </summary>
     /// <param name="levelPath">Path to the level file.</param>

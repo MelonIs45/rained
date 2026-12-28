@@ -475,6 +475,38 @@ class UserPreferences
 
 
     public string Theme { get; set; }
+
+    /// <summary>
+    /// If true, LightTheme or DarkTheme is used depending on the theme of the operating system.
+    /// Otherwise, Theme is used.
+    /// </summary>
+    public bool SyncThemeWithSystem { get; set; } = false;
+    public string LightTheme { get; set; } = "Light";
+    public string DarkTheme { get; set; } = "Dark";
+
+    /// <summary>
+    /// The name of the theme that is currently in use.
+    /// </summary>
+    [JsonIgnore]
+    public string ActiveTheme
+    {
+        get
+        {
+            if (!SyncThemeWithSystem) return Theme;
+            return Glib.Window.SystemTheme == Glib.WindowTheme.Light ? LightTheme : DarkTheme;
+        }
+
+        set
+        {
+            if (!SyncThemeWithSystem)
+                Theme = value;
+            else if (Glib.Window.SystemTheme == Glib.WindowTheme.Light)
+                LightTheme = value;
+            else
+                DarkTheme = value;
+        }
+    }
+
     public string Font { get; set; }
     public int FontSize { get; set; } = 13;
     public float ContentScale { get; set; }
@@ -529,6 +561,11 @@ class UserPreferences
     }
 
     public Dictionary<string, string> Shortcuts { get; set; }
+
+    /// <summary>
+    /// The second bindings of the shortcuts that have one.
+    /// </summary>
+    public Dictionary<string, string> SecondaryShortcuts { get; set; } = [];
     public uint MaxRecentFiles { get; set; } = 20;
     public List<string> RecentFiles { get; set; }
     public List<string> FileBrowserPins { get; set; }
@@ -648,11 +685,26 @@ class UserPreferences
 
             KeyShortcuts.Rebind(enumShortcut, shortcut);
         }
+
+        // these didn't exist in older versions, so problems here shouldn't
+        // cause the rest of the preferences to be discarded
+        foreach ((string key, string shortcut) in SecondaryShortcuts ?? [])
+        {
+            try
+            {
+                KeyShortcuts.Rebind(Enum.Parse<KeyShortcut>(key, ignoreCase: true), shortcut, 1);
+            }
+            catch (Exception e)
+            {
+                Log.Warning("Ignored secondary shortcut {Name}: {Message}", key, e.Message);
+            }
+        }
     }
 
     public void SaveKeyboardShortcuts()
     {
         Shortcuts = [];
+        SecondaryShortcuts = [];
         for (int i = 0; i < (int) KeyShortcut.COUNT; i++)
         {
             var shortcut = (KeyShortcut)i;
@@ -661,7 +713,15 @@ class UserPreferences
             var srcString = shortcut.ToString();
             var key = char.ToLowerInvariant(srcString[0]) + srcString[1..];
 
-            Shortcuts[key] = KeyShortcuts.GetShortcutString(shortcut);
+            if (KeyShortcuts.IsBindingSet(shortcut, 1))
+                SecondaryShortcuts[key] = KeyShortcuts.GetBindingString(shortcut, 1);
+
+            // versions without this shortcut fail to load preferences that mention it,
+            // so only write it when it is needed.
+            if (shortcut == KeyShortcut.GeometryLine && KeyShortcuts.IsDefaultBinding(shortcut))
+                continue;
+
+            Shortcuts[key] = KeyShortcuts.GetBindingString(shortcut, 0);
         }
     }
 
@@ -670,8 +730,8 @@ class UserPreferences
         try
         {
             var dir = Path.Combine(Boot.ConfigPath, "themes");
-            var filePath = Path.Combine(dir, Theme + ".jsonc");
-            if (!File.Exists(filePath)) filePath = Path.Combine(dir, Theme + ".json");
+            var filePath = Path.Combine(dir, ActiveTheme + ".jsonc");
+            if (!File.Exists(filePath)) filePath = Path.Combine(dir, ActiveTheme + ".json");
 
             var style = SerializableStyle.FromFile(filePath);
             style!.Apply(ImGuiExt.Style);

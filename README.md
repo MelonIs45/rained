@@ -67,7 +67,7 @@ cd rained
 
 Apply this fork's change to Drizzle, which is a separate repository:
 ```bash
-git -C src/Drizzle apply ../../patches/drizzle-image-loading.patch
+git -C src/Drizzle apply ../../patches/drizzle.patch
 ```
 
 ### Building Drizzle

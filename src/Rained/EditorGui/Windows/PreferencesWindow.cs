@@ -28,6 +28,7 @@ static class PreferencesWindow
     private static NavTabEnum selectedNavTab = NavTabEnum.General;
 
     private static KeyShortcut activeShortcut = KeyShortcut.None;
+    private static int activeShortcutSlot = 0;
     private static DrizzleConfiguration? activeDrizzleConfig = null;
     private static FileSystemWatcher? drizzleConfigWatcher = null;
     private static readonly Queue<FileSystemEventArgs> drizzleConfigEventQueue = [];
@@ -269,7 +270,7 @@ static class PreferencesWindow
                 // find the key that is currently pressed
                 if (Raylib.IsKeyPressed(KeyboardKey.Tab))
                 {
-                    KeyShortcuts.Rebind(activeShortcut, ImGuiKey.Tab, modFlags);
+                    KeyShortcuts.Rebind(activeShortcut, ImGuiKey.Tab, modFlags, activeShortcutSlot);
                     activeShortcut = KeyShortcut.None;
                 }
                 else
@@ -282,10 +283,14 @@ static class PreferencesWindow
                         if (KeyShortcuts.IsModifierKey(key))
                             continue;
                         
+                        // scrolling the list shouldn't bind anything
+                        if (key is ImGuiKey.MouseWheelX or ImGuiKey.MouseWheelY)
+                            continue;
+                        
                         if (ImGui.IsKeyPressed(key))
                         {
                             // rebind the shortcut to this key
-                            KeyShortcuts.Rebind(activeShortcut, key, modFlags);
+                            KeyShortcuts.Rebind(activeShortcut, key, modFlags, activeShortcutSlot);
                             activeShortcut = KeyShortcut.None;
                             break;
                         }
@@ -325,6 +330,7 @@ static class PreferencesWindow
     private static Vector4 tileSpec1Color;
     private static Vector4 tileSpec2Color;
     private static float contentScale;
+    private static bool rwlzAssociated = false;
 
     private static void ShowGeneralTab(bool entered)
     {
@@ -400,6 +406,46 @@ static class PreferencesWindow
                 ImGui.Bullet();
                 ImGui.TextWrapped("rwlz: A ZIP archive of the .txt and .png files of the original level editor format. Typically has a ~96 percent compression ratio.");
 
+                ImGui.PopTextWrapPos();
+                ImGui.EndTooltip();
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            // querying the registry every frame would be wasteful
+            if (entered)
+                rwlzAssociated = FileAssociation.IsRegistered();
+
+            ImGui.Separator();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(rwlzAssociated ? ".rwlz files open with this copy of Rained" : ".rwlz files do not open with this copy of Rained");
+            ImGui.SameLine();
+            
+            if (ImGui.Button(rwlzAssociated ? "Remove" : "Associate"))
+            {
+                try
+                {
+                    if (rwlzAssociated)
+                        FileAssociation.Unregister();
+                    else
+                        FileAssociation.Register();
+                }
+                catch (Exception e)
+                {
+                    Log.UserLogger.Error("Could not change the .rwlz file association:\n{Error}", e);
+                    EditorWindow.ShowNotification("Could not change file association");
+                }
+
+                rwlzAssociated = FileAssociation.IsRegistered();
+            }
+
+            ImGui.SameLine();
+            ImGui.TextDisabled("(?)");
+            if (ImGui.BeginItemTooltip())
+            {
+                ImGui.PushTextWrapPos(ImGui.GetFontSize() * 20.0f);
+                ImGui.TextWrapped("This lets you open .rwlz levels from the file explorer. It only affects your user account, and needs to be done again if Rained is moved to a different folder. If another program is already the default for .rwlz files, Windows will keep using that until you pick Rained through \"Open with\".");
                 ImGui.PopTextWrapPos();
                 ImGui.EndTooltip();
             }
@@ -1086,6 +1132,9 @@ static class PreferencesWindow
 
     private static void ShowShortcutsTab()
     {
+        ImGui.TextDisabled("Each action can have two shortcuts, including mouse buttons.");
+        ImGui.TextDisabled("Click a button to set it, or right-click it to remove it.");
+
         ImGui.SeparatorText("Accessibility");
         ShortcutButton(KeyShortcut.RightMouse);
 
@@ -1222,20 +1271,66 @@ static class PreferencesWindow
             ReloadThemeList();        
         }
 
-        ImGui.SetNextItemWidth(ImGui.GetTextLineHeight() * 12.0f);
-        if (ImGui.BeginCombo("Theme", RainEd.Instance.Preferences.Theme))
+        var prefs = RainEd.Instance.Preferences;
+
+        static void ApplyTheme()
         {
-            foreach (var themeName in availableThemes)
+            RainEd.Instance.Preferences.ApplyTheme();
+            ThemeEditor.SaveRef();
+        }
+
+        static bool ThemeCombo(string label, string current, out string selected)
+        {
+            var changed = false;
+            selected = current;
+
+            ImGui.SetNextItemWidth(ImGui.GetTextLineHeight() * 12.0f);
+            if (ImGui.BeginCombo(label, current))
             {
-                if (ImGui.Selectable(themeName, themeName == RainEd.Instance.Preferences.Theme))
+                foreach (var themeName in availableThemes)
                 {
-                    RainEd.Instance.Preferences.Theme = themeName;
-                    RainEd.Instance.Preferences.ApplyTheme();
-                    ThemeEditor.SaveRef();
+                    if (ImGui.Selectable(themeName, themeName == current))
+                    {
+                        selected = themeName;
+                        changed = true;
+                    }
                 }
+
+                ImGui.EndCombo();
             }
 
-            ImGui.EndCombo();
+            return changed;
+        }
+
+        // reading the system theme is only supported on windows
+        if (OperatingSystem.IsWindows())
+        {
+            var sync = prefs.SyncThemeWithSystem;
+            if (ImGui.Checkbox("Use the light/dark mode of the system", ref sync))
+            {
+                prefs.SyncThemeWithSystem = sync;
+                ApplyTheme();
+            }
+        }
+
+        if (prefs.SyncThemeWithSystem)
+        {
+            if (ThemeCombo("Light mode theme", prefs.LightTheme, out var lightTheme))
+            {
+                prefs.LightTheme = lightTheme;
+                ApplyTheme();
+            }
+
+            if (ThemeCombo("Dark mode theme", prefs.DarkTheme, out var darkTheme))
+            {
+                prefs.DarkTheme = darkTheme;
+                ApplyTheme();
+            }
+        }
+        else if (ThemeCombo("Theme", prefs.Theme, out var theme))
+        {
+            prefs.Theme = theme;
+            ApplyTheme();
         }
 
         if (ImGui.TreeNode("Theme Editor"))
@@ -1250,15 +1345,30 @@ static class PreferencesWindow
         ImGui.PushID((int) id);
 
         var btnSize = new Vector2(ImGui.GetTextLineHeight() * 8f, 0f);
-        if (ImGui.Button(activeShortcut == id ? "..." : KeyShortcuts.GetShortcutString(id), btnSize))
+        for (int slot = 0; slot < KeyShortcuts.BindingCount; slot++)
         {
-            activeShortcut = id;
-        }
+            ImGui.PushID(slot);
 
-        ImGui.SetItemTooltip(KeyShortcuts.GetShortcutString(id));
+            var bindStr = KeyShortcuts.GetBindingString(id, slot);
+            var isActive = activeShortcut == id && activeShortcutSlot == slot;
+            var isEmpty = slot > 0 && !KeyShortcuts.IsBindingSet(id, slot);
+
+            if (ImGui.Button((isActive ? "..." : isEmpty ? "-" : bindStr) + "###bind", btnSize))
+            {
+                activeShortcut = id;
+                activeShortcutSlot = slot;
+            }
+
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                KeyShortcuts.Unbind(id, slot);
+
+            ImGui.SetItemTooltip(isEmpty ? "Add a second shortcut" : bindStr);
+            ImGui.SameLine();
+
+            ImGui.PopID();
+        }
         
         // reset button
-        ImGui.SameLine();
         if (ImGui.Button("X"))
         {
             KeyShortcuts.Reset(id);

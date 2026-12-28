@@ -99,44 +99,17 @@ static class KeyShortcuts
         }
     }
 
-    private class KeyShortcutBinding
+    /// <summary>
+    /// A key or mouse button along with its modifiers.
+    /// </summary>
+    private struct KeyChord(ImGuiKey key, ImGuiModFlags mods)
     {
-        public readonly KeyShortcut ID;
-        public readonly string Name;
-        public string ShortcutString = null!;
-        public ImGuiKey Key;
-        public ImGuiModFlags Mods;
-        public ImGuiModFlags AllowedMods;
-        public bool IsActivated = false;
-        public bool IsDeactivated = false;
-        public bool IsDown = false;
-        public bool AllowRepeat = false;
+        public ImGuiKey Key = key;
+        public ImGuiModFlags Mods = mods;
 
-        public readonly ImGuiKey OriginalKey;
-        public readonly ImGuiModFlags OriginalMods;
+        public static readonly KeyChord None = new(ImGuiKey.None, ImGuiModFlags.None);
 
-        public KeyShortcutBinding(
-            string name, KeyShortcut id, ImGuiKey key, ImGuiModFlags mods,
-            bool allowRepeat = false,
-            ImGuiModFlags allowedMods = ImGuiModFlags.None
-        )
-        {
-            if (key == ImGuiKey.Backspace) key = ImGuiKey.Delete;
-
-            Name = name;
-            ID = id;
-            Key = key;
-            Mods = mods;
-            AllowRepeat = allowRepeat;
-            AllowedMods = allowedMods;
-
-            OriginalKey = Key;
-            OriginalMods = Mods;
-
-            GenerateShortcutString();
-        }
-
-        public void GenerateShortcutString()
+        public readonly override string ToString()
         {
             // build shortcut string
             var str = new List<string>();
@@ -155,16 +128,46 @@ static class KeyShortcuts
             
             str.Add(ImGui.GetKeyName(Key));
 
-            ShortcutString = string.Join('+', str);
+            return string.Join('+', str);
         }
 
-        public bool IsKeyPressed()
+        public static KeyChord Parse(string shortcut)
         {
-            if (ID == KeyShortcut.RightMouse && ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+            var keyStr = shortcut.Split('+');
+            ImGuiModFlags mods = ImGuiModFlags.None;
+
+            for (int i = 0; i < keyStr.Length - 1; i++)
             {
-                return true;
+                var modStr = keyStr[i];
+                
+                if (modStr == CtrlName)
+                    mods |= ImGuiModFlags.Ctrl;
+                else if (modStr == AltName)
+                    mods |= ImGuiModFlags.Alt;
+                else if (modStr == ShiftName)
+                    mods |= ImGuiModFlags.Shift;
+                else if (modStr == SuperName)
+                    mods |= ImGuiModFlags.Super;
+                else
+                    throw new Exception($"Unknown modifier key '{modStr}'");
             }
 
+            if (keyStr[^1] == "None")
+                return new KeyChord(ImGuiKey.None, mods);
+
+            for (int ki = (int)ImGuiKey.NamedKey_BEGIN; ki < (int)ImGuiKey.NamedKey_END; ki++)
+            {
+                ImGuiKey key = (ImGuiKey) ki;
+                if (keyStr[^1] == ImGui.GetKeyName(key))
+                    return new KeyChord(key, mods);
+            }
+
+            // throw an exception if the ImGuiKey was not found from the string
+            throw new Exception($"Unknown key '{keyStr[^1]}'");
+        }
+
+        public readonly bool IsPressed(ImGuiModFlags allowedMods, bool allowRepeat)
+        {
             if (Key == ImGuiKey.None) return false;
 
             bool kp;
@@ -175,25 +178,16 @@ static class KeyShortcuts
             
             // delete/backspace will do the same thing
             else if (Key == ImGuiKey.Delete)
-                kp = ImGui.IsKeyPressed(ImGuiKey.Delete, AllowRepeat) || ImGui.IsKeyPressed(ImGuiKey.Backspace, AllowRepeat);
+                kp = ImGui.IsKeyPressed(ImGuiKey.Delete, allowRepeat) || ImGui.IsKeyPressed(ImGuiKey.Backspace, allowRepeat);
 
             else
-                kp = ImGui.IsKeyPressed(Key, AllowRepeat);
+                kp = ImGui.IsKeyPressed(Key, allowRepeat);
             
-            return kp &&
-            CheckModKey(ImGuiModFlags.Ctrl, ImGuiKey.ModCtrl) &&
-            CheckModKey(ImGuiModFlags.Shift, ImGuiKey.ModShift) &&
-            CheckModKey(ImGuiModFlags.Alt, ImGuiKey.ModAlt) &&
-            CheckModKey(ImGuiModFlags.Super, ImGuiKey.ModSuper);
+            return kp && CheckModKeys(allowedMods);
         }
 
-        public bool IsKeyDown()
+        public readonly bool IsDown(ImGuiModFlags allowedMods)
         {
-            if (ID == KeyShortcut.RightMouse && ImGui.IsMouseDown(ImGuiMouseButton.Right))
-            {
-                return true;
-            }
-
             if (Key == ImGuiKey.None) return false;
 
             bool kp;
@@ -209,16 +203,95 @@ static class KeyShortcuts
             else
                 kp = ImGui.IsKeyDown(Key);
             
-            return kp &&
-            CheckModKey(ImGuiModFlags.Ctrl, ImGuiKey.ModCtrl) &&
-            CheckModKey(ImGuiModFlags.Shift, ImGuiKey.ModShift) &&
-            CheckModKey(ImGuiModFlags.Alt, ImGuiKey.ModAlt) &&
-            CheckModKey(ImGuiModFlags.Super, ImGuiKey.ModSuper);
+            return kp && CheckModKeys(allowedMods);
         }
 
-        private bool CheckModKey(ImGuiModFlags mod, ImGuiKey key) {
+        private readonly bool CheckModKeys(ImGuiModFlags allowedMods) =>
+            CheckModKey(ImGuiModFlags.Ctrl, ImGuiKey.ModCtrl, allowedMods) &&
+            CheckModKey(ImGuiModFlags.Shift, ImGuiKey.ModShift, allowedMods) &&
+            CheckModKey(ImGuiModFlags.Alt, ImGuiKey.ModAlt, allowedMods) &&
+            CheckModKey(ImGuiModFlags.Super, ImGuiKey.ModSuper, allowedMods);
+
+        private readonly bool CheckModKey(ImGuiModFlags mod, ImGuiKey key, ImGuiModFlags allowedMods)
+        {
             var down = ImGui.IsKeyDown(key);
-            return (Mods.HasFlag(mod) == down) || (down && AllowedMods.HasFlag(mod));
+            return (Mods.HasFlag(mod) == down) || (down && allowedMods.HasFlag(mod));
+        }
+    }
+
+    private class KeyShortcutBinding
+    {
+        public readonly KeyShortcut ID;
+        public readonly string Name;
+        public ImGuiModFlags AllowedMods;
+        public bool IsActivated = false;
+        public bool IsDeactivated = false;
+        public bool IsDown = false;
+        public bool AllowRepeat = false;
+
+        /// <summary>
+        /// The primary and secondary binding. Either of them will activate the shortcut.
+        /// </summary>
+        public readonly KeyChord[] Chords;
+        public readonly KeyChord Original;
+
+        private readonly string[] chordStrings = ["", ""];
+
+        public KeyShortcutBinding(
+            string name, KeyShortcut id, ImGuiKey key, ImGuiModFlags mods,
+            bool allowRepeat = false,
+            ImGuiModFlags allowedMods = ImGuiModFlags.None
+        )
+        {
+            if (key == ImGuiKey.Backspace) key = ImGuiKey.Delete;
+
+            Name = name;
+            ID = id;
+            AllowRepeat = allowRepeat;
+            AllowedMods = allowedMods;
+
+            Original = new KeyChord(key, mods);
+            Chords = [Original, KeyChord.None];
+            GenerateShortcutStrings();
+        }
+
+        public void SetChord(int slot, KeyChord chord)
+        {
+            if (chord.Key == ImGuiKey.Backspace) chord.Key = ImGuiKey.Delete;
+            Chords[slot] = chord;
+            GenerateShortcutStrings();
+        }
+
+        private void GenerateShortcutStrings()
+        {
+            for (int i = 0; i < Chords.Length; i++)
+                chordStrings[i] = Chords[i].ToString();
+        }
+
+        public string GetChordString(int slot) => chordStrings[slot];
+
+        /// <summary>
+        /// The string shown in menus and hints: that of the first binding that is set.
+        /// </summary>
+        public string ShortcutString =>
+            Chords[0].Key == ImGuiKey.None && Chords[1].Key != ImGuiKey.None ? chordStrings[1] : chordStrings[0];
+
+        public bool IsBound => Chords[0].Key != ImGuiKey.None || Chords[1].Key != ImGuiKey.None;
+
+        public bool IsKeyPressed()
+        {
+            if (ID == KeyShortcut.RightMouse && ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+                return true;
+
+            return Chords[0].IsPressed(AllowedMods, AllowRepeat) || Chords[1].IsPressed(AllowedMods, AllowRepeat);
+        }
+
+        public bool IsKeyDown()
+        {
+            if (ID == KeyShortcut.RightMouse && ImGui.IsMouseDown(ImGuiMouseButton.Right))
+                return true;
+
+            return Chords[0].IsDown(AllowedMods) || Chords[1].IsDown(AllowedMods);
         }
     }
     private static readonly Dictionary<KeyShortcut, KeyShortcutBinding> keyShortcuts = [];
@@ -233,73 +306,41 @@ static class KeyShortcuts
         keyShortcuts.Add(id, new KeyShortcutBinding(name, id, key, mods, allowRepeat, allowedMods));
     }
 
-    public static void Rebind(KeyShortcut id, ImGuiKey key, ImGuiModFlags mods)
-    {
-        if (key == ImGuiKey.Backspace) key = ImGuiKey.Delete;
+    /// <summary>
+    /// Number of bindings each shortcut can have.
+    /// </summary>
+    public const int BindingCount = 2;
 
-        var data = keyShortcuts[id];
-        data.Key = key;
-        data.Mods = mods;
-        data.GenerateShortcutString();
-    }
+    public static void Rebind(KeyShortcut id, ImGuiKey key, ImGuiModFlags mods, int slot = 0)
+        => keyShortcuts[id].SetChord(slot, new KeyChord(key, mods));
 
-    public static void Rebind(KeyShortcut id, string shortcut)
-    {
-        var keyStr = shortcut.Split('+');
-        ImGuiModFlags mods = ImGuiModFlags.None;
-        ImGuiKey tKey = ImGuiKey.None;
+    public static void Rebind(KeyShortcut id, string shortcut, int slot = 0)
+        => keyShortcuts[id].SetChord(slot, KeyChord.Parse(shortcut));
 
-        for (int i = 0; i < keyStr.Length - 1; i++)
-        {
-            var modStr = keyStr[i];
-            
-            if (modStr == CtrlName)
-                mods |= ImGuiModFlags.Ctrl;
-            else if (modStr == AltName)
-                mods |= ImGuiModFlags.Alt;
-            else if (modStr == ShiftName)
-                mods |= ImGuiModFlags.Shift;
-            else if (modStr == SuperName)
-                mods |= ImGuiModFlags.Super;
-            else
-                throw new Exception($"Unknown modifier key '{modStr}'");
-        }
+    public static void Unbind(KeyShortcut id, int slot)
+        => keyShortcuts[id].SetChord(slot, KeyChord.None);
 
-        if (keyStr[^1] == "None")
-        {
-            tKey = ImGuiKey.None;
-        }
-        else
-        {
-            for (int ki = (int)ImGuiKey.NamedKey_BEGIN; ki < (int)ImGuiKey.NamedKey_END; ki++)
-            {
-                ImGuiKey key = (ImGuiKey) ki;
-                if (keyStr[^1] == ImGui.GetKeyName(key))
-                {
-                    tKey = key;
-                    break;
-                }
-            }
-
-            // throw an exception if the ImGuiKey was not found from the string
-            if (tKey == ImGuiKey.None)
-                throw new Exception($"Unknown key '{keyStr[^1]}'");
-        }
-        
-        // assign to binding data
-        KeyShortcutBinding data = keyShortcuts[id];
-        data.Key = tKey;
-        data.Mods = mods;
-        data.GenerateShortcutString();
-    }
-
+    /// <summary>
+    /// Reset the primary binding to the default, and remove the secondary one.
+    /// </summary>
     public static void Reset(KeyShortcut id)
     {
         var data = keyShortcuts[id];
-        data.Key = data.OriginalKey;
-        data.Mods = data.OriginalMods;
-        data.GenerateShortcutString();
+        data.SetChord(0, data.Original);
+        data.SetChord(1, KeyChord.None);
     }
+
+    /// <summary>
+    /// The string of one of the bindings of a shortcut. "None" if it isn't set.
+    /// </summary>
+    public static string GetBindingString(KeyShortcut id, int slot)
+        => keyShortcuts[id].GetChordString(slot);
+
+    public static bool IsBindingSet(KeyShortcut id, int slot)
+        => keyShortcuts[id].Chords[slot].Key != ImGuiKey.None;
+
+    public static bool IsDefaultBinding(KeyShortcut id)
+        => keyShortcuts[id].GetChordString(0) == keyShortcuts[id].Original.ToString();
 
     public static bool IsModifierKey(ImGuiKey key)
     {
@@ -326,7 +367,7 @@ static class KeyShortcuts
     public static void ImGuiMenuItem(KeyShortcut id, string name, bool selected = false, bool enabled = true)
     {
         var shortcutData = keyShortcuts[id];
-        var shortcutStr = shortcutData.Key == ImGuiKey.None ? null : shortcutData.ShortcutString;
+        var shortcutStr = shortcutData.IsBound ? shortcutData.ShortcutString : null;
 
         if (ImGui.MenuItem(name, shortcutStr, selected, enabled))
             shortcutData.IsActivated = true;

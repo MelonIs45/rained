@@ -50,3 +50,22 @@ index 3149629..bf64138 100644
          // TODO: loading of low-bit images, maybe.
          return new LingoImage(img);
      }
+diff --git a/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs b/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
+index 571d87a..206c475 100644
+--- a/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
++++ b/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
+@@ -57,11 +57,12 @@ public sealed partial class LevelRenderer
+                 RenderFinished();
+ 
+                 RenderStartFrame(RenderStage.SaveFile);
+-                // Save image.
++                // Save image. Level layer four renders use the same suffix as the original editor.
++                var suffix = LingoGlobal.ToBool(Movie.ldEvilCangleLayer) ? "_llf" : "";
+                 var fileName = Path.Combine(
+                     LingoRuntime.MovieBasePath,
+                     "Levels",
+-                    $"{Movie.gLoadedName}_{camIndex}.png");
++                    $"{Movie.gLoadedName}_{camIndex}{suffix}.png");
+ 
+                 using var file = File.Create(fileName);
+                 var image = _runtime.GetCastMember("finalImage")!.image!;

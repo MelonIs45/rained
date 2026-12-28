@@ -16,6 +16,7 @@ static class MassRenderWindow
     private static readonly List<LevelPath> folderPaths = [];
     private static FileBrowser? fileBrowser;
     private static int parallelismLimit = 4;
+    private static bool layerFour = false;
     private static int queueItemMode = 0;
     private static readonly string[] queueItemModeNames = ["Files", "Folders"];
 
@@ -118,6 +119,9 @@ static class MassRenderWindow
                     ImGui.PopTextWrapPos();
                     ImGui.EndTooltip();
                 }
+
+                ImGui.Checkbox("Layer four camera angles", ref layerFour);
+                ImGui.SetItemTooltip("Render backgrounds for RegionKit's LevelLayerFour object.\nThe images are saved as <level>_<camera>_llf.png.");
             }
 
             ImGui.Separator();
@@ -171,7 +175,7 @@ static class MassRenderWindow
         // obviously quite slow. hashset not viable because I want them to be in order of submission.
         files.AddRange(levelPaths.Where(x => !files.Contains(x.Path)).Select(x => x.Path));
 
-        massRenderProc = new MassRenderProcessWindow([..files], parallelismLimit);
+        massRenderProc = new MassRenderProcessWindow([..files], parallelismLimit, layerFour);
     }
 
     private static void FileCallback(string[] paths)

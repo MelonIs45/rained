@@ -12,7 +12,9 @@ public enum MouseButton
 {
     Left = 0,
     Right = 1,
-    Middle = 2
+    Middle = 2,
+    X1 = 3,
+    X2 = 4
 }
 
 public enum MouseCursorIcon
@@ -147,6 +149,25 @@ public class Window : IDisposable
     /// Default before Initialize is called.
     /// </summary>
     public WindowTheme Theme { get; private set; } = WindowTheme.Default;
+
+    /// <summary>
+    /// The light/dark theme the operating system currently uses, or Default if unknown.
+    /// </summary>
+    public static WindowTheme SystemTheme => PlatformSpecific.GetSystemTheme();
+
+    /// <summary>
+    /// Update the theme of the window decorations, in case the system theme changed.
+    /// </summary>
+    public void RefreshTheme()
+    {
+        PlatformSpecific.TryWindowTheme(window, out WindowTheme theme);
+        Theme = theme;
+    }
+
+    /// <summary>
+    /// The native handle of the window. Zero if not on Windows.
+    /// </summary>
+    public nint Win32Handle => window.Native?.Win32?.Hwnd ?? 0;
 
     /// <summary>
     /// The mouse cursor icon
@@ -392,6 +413,8 @@ public class Window : IDisposable
             Silk.NET.Input.MouseButton.Left => MouseButton.Left,
             Silk.NET.Input.MouseButton.Right => MouseButton.Right,
             Silk.NET.Input.MouseButton.Middle => MouseButton.Middle,
+            Silk.NET.Input.MouseButton.Button4 => MouseButton.X1,
+            Silk.NET.Input.MouseButton.Button5 => MouseButton.X2,
             _ => null
         };
     }

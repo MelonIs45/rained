@@ -43,7 +43,7 @@ static class ThemeEditor
 
             var style = new SerializableStyle(ImGuiExt.Style);
             style.WriteToFile(path);
-            RainEd.Instance.Preferences.Theme = Path.GetFileNameWithoutExtension(path);
+            RainEd.Instance.Preferences.ActiveTheme = Path.GetFileNameWithoutExtension(path);
             ThemeSaved?.Invoke();
         }
     }
@@ -114,7 +114,7 @@ static class ThemeEditor
         if (ImGui.Button("Save to File"))
         {
             var styleState = new SerializableStyle(ImGuiExt.Style);
-            styleState.WriteToFile(Path.Combine(Boot.ConfigPath, "themes", RainEd.Instance.Preferences.Theme + ".json"));
+            styleState.WriteToFile(Path.Combine(Boot.ConfigPath, "themes", RainEd.Instance.Preferences.ActiveTheme + ".json"));
 
             ImGuiExt.SaveStyleRef(style, ref ref_saved_style);
             ImGuiExt.SaveStyleRef(style, ref @ref);

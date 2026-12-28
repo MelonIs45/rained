@@ -23,14 +23,14 @@ class MassRenderProcessWindow
     private bool showTime = false;
     private readonly DrizzleMassRender renderProc;
 
-    public MassRenderProcessWindow(string[] files, int parallelismLimit)
+    public MassRenderProcessWindow(string[] files, int parallelismLimit, bool layerFour = false)
     {
         cancelSource = new CancellationTokenSource();
 
         var prog = new ProgressNoSync<MassRenderNotification>();
         prog.ProgressChanged += RenderProgressChanged;
 
-        renderProc = new DrizzleMassRender(files, parallelismLimit, prog, cancelSource.Token);
+        renderProc = new DrizzleMassRender(files, parallelismLimit, prog, cancelSource.Token) { LayerFour = layerFour };
 
         totalLevels = files.Length;
 

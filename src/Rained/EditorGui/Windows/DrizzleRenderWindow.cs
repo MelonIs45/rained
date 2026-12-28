@@ -42,7 +42,7 @@ class DrizzleRenderWindow : IDisposable
         }
     }
 
-    public DrizzleRenderWindow(bool onlyGeo)
+    public DrizzleRenderWindow(bool onlyGeo, bool layerFour = false)
     {
         windowId = "Render###" +
                     ((!onlyGeo && RainEd.Instance.Preferences.ShowRenderPreview) ? "RenderPreview" : "RenderNoPreview");
@@ -52,7 +52,7 @@ class DrizzleRenderWindow : IDisposable
             var level = RainEd.Instance.Level;            
             var prioCam = level.PrioritizedCamera is null ? -1 : level.Cameras.IndexOf(level.PrioritizedCamera);
 
-            drizzleRenderer = new DrizzleRender(onlyGeo, prioCam);
+            drizzleRenderer = new DrizzleRender(onlyGeo, prioCam, layerFour);
 
             if (!onlyGeo)
             {

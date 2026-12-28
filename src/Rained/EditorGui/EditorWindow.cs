@@ -221,6 +221,14 @@ static class EditorWindow
                 ImGui.Separator();
 
                 KeyShortcuts.ImGuiMenuItem(KeyShortcut.Render, "Render...", enabled: fileActive);
+                if (ImGui.MenuItem("Render Layer Four...", null, false, fileActive))
+                {
+                    PromptUnsavedChanges((bool ok) =>
+                    {
+                        if (ok) drizzleRenderWindow = new DrizzleRenderWindow(false, layerFour: true);
+                    }, false);
+                }
+                ImGui.SetItemTooltip("Render backgrounds for RegionKit's LevelLayerFour object.\nThe images are saved as <level>_<camera>_llf.png.");
                 KeyShortcuts.ImGuiMenuItem(KeyShortcut.ExportGeometry, "Export Geometry...", enabled: fileActive);
                 if (ImGui.MenuItem("Mass Render..."))
                 {

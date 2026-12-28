@@ -14,6 +14,31 @@ static partial class PlatformSpecific
     };
 
     /// <summary>
+    /// Get the user's preferred light/dark theme. Windows-specific.
+    /// </summary>
+    /// <returns>The theme, or Default if it could not be determined.</returns>
+    public static WindowTheme GetSystemTheme()
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) return WindowTheme.Default;
+
+        try
+        {
+            // this seems to be the only reliable way to do this
+            // 0 == dark mode, 1 == light mode
+            return Registry.GetValue("HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "AppsUseLightTheme", -1) switch
+            {
+                0 => WindowTheme.Dark,
+                1 => WindowTheme.Light,
+                _ => WindowTheme.Default
+            };
+        }
+        catch (Exception)
+        {
+            return WindowTheme.Default;
+        }
+    }
+
+    /// <summary>
     /// Attempt to set a window to use the user's preferred light/dark theme. Windows-specific
     /// </summary>
     /// <param name="window">The Silk IWindow</param>

@@ -186,12 +186,14 @@ class DrizzleRender : IDisposable
 
         public readonly bool GeometryExport;
         public readonly int PrioritizedCameraIndex;
+        public readonly bool LayerFour;
 
         private LingoRuntime runtime = null!;
         private bool useStatic;
 
-        public RenderThread(string filePath, bool geoExport, int prioCam)
+        public RenderThread(string filePath, bool geoExport, int prioCam, bool layerFour)
         {
+            LayerFour = layerFour;
             GeometryExport = geoExport;
             PrioritizedCameraIndex = prioCam;
 
@@ -246,6 +248,7 @@ class DrizzleRender : IDisposable
 
                 var movie = (MovieScript)runtime.MovieScriptInstance;
                 movie.gPrioCam = PrioritizedCameraIndex + 1;
+                DrizzleManager.SetLayerFour(movie, LayerFour);
 
                 if (GeometryExport)
                 {
@@ -344,10 +347,12 @@ class DrizzleRender : IDisposable
     public Action? PreviewUpdated;
 
     public readonly bool OnlyGeometry;
+    public readonly bool LayerFour;
 
-    public DrizzleRender(bool geoExport, int prioCam = -1)
+    public DrizzleRender(bool geoExport, int prioCam = -1, bool layerFour = false)
     {
         OnlyGeometry = geoExport;
+        LayerFour = layerFour;
 
         cameraCount = RainEd.Instance.Level.Cameras.Count;
 
@@ -361,7 +366,7 @@ class DrizzleRender : IDisposable
             PreviewImages = new RenderPreviewImages();
         }
         
-        threadState = new RenderThread(filePath, OnlyGeometry, prioCam);
+        threadState = new RenderThread(filePath, OnlyGeometry, prioCam, layerFour);
         threadState.StatusChanged += StatusChanged;
         Configuration.Default.PreferContiguousImageBuffers = true;
 
@@ -520,7 +525,7 @@ class DrizzleRender : IDisposable
                 case MessageScreenFinished scr:
                 {
                     var levelName = Path.GetFileNameWithoutExtension(filePath);
-                    pngPaths.Add(Path.Combine(RainEd.Instance.AssetDataPath, "Levels", $"{levelName}_{scr.Index}.png"));
+                    pngPaths.Add(Path.Combine(RainEd.Instance.AssetDataPath, "Levels", DrizzleManager.GetScreenFileName(levelName, scr.Index, LayerFour)));
                     break;
                 }
 
@@ -680,8 +685,9 @@ class DrizzleRender : IDisposable
     /// (i.e. when --render is passed as a command-line argument)
     /// </summary>
     /// <param name="levelPath">The path of the level to render</param>
+    /// <param name="layerFour">Render with the LevelLayerFour camera angles.</param>
     /// <returns></returns>
-    public static void ConsoleRender(string levelPath)
+    public static void ConsoleRender(string levelPath, bool layerFour = false)
     {
         var levelName = Path.GetFileNameWithoutExtension(levelPath);
         var pathWithoutExt = Path.Combine(Path.GetDirectoryName(levelPath)!, levelName);
@@ -713,6 +719,7 @@ class DrizzleRender : IDisposable
 
             var movie = (MovieScript)runtime.MovieScriptInstance;
             var camCount = (int) movie.gCameraProps.cameras.count;
+            DrizzleManager.SetLayerFour(movie, layerFour);
             List<string> pngList = [];
 
             void StatusChanged(RenderStatus status)
@@ -723,8 +730,9 @@ class DrizzleRender : IDisposable
 
             void RenderComplete(int index, LingoImage image)
             {
-                Console.WriteLine($"Finished {levelName}_{index}.png");
-                var pngPath = Path.Combine(dataPath, "Levels", $"{levelName}_{index}.png");
+                var pngName = DrizzleManager.GetScreenFileName(levelName, index, layerFour);
+                Console.WriteLine($"Finished {pngName}");
+                var pngPath = Path.Combine(dataPath, "Levels", pngName);
                 pngList.Add(pngPath);
             }
             

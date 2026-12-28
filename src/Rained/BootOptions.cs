@@ -25,6 +25,7 @@ partial class BootOptions
     public readonly bool ShowOgscule = false;
     public readonly bool LogToStdout = false;
     public readonly bool Render = false;
+    public readonly bool RenderLayerFour = false;
     public readonly int RenderThreads = int.Max(1, Environment.ProcessorCount - 1);
     public readonly string? EffectExportOutput = null;
 
@@ -52,6 +53,8 @@ partial class BootOptions
                                     reusing a pre-existing one.
 
         --render -r                 Render the given levels and exit. Does not start the GUI.
+        --layer-four                With --render, use the camera angles made for RegionKit's
+                                    LevelLayerFour object. Images are saved with an _llf suffix.
         --threads -t <count>        Optional max degree of parallelism to use when rendering.
                                     The default is the number of available cores minus one.
                                     Zero means it will be unbound.
@@ -164,6 +167,12 @@ partial class BootOptions
             {
                 Render = true;
                 batchLifetime = true;
+                continue;
+            }
+
+            if (str == "--layer-four")
+            {
+                RenderLayerFour = true;
                 continue;
             }
 
