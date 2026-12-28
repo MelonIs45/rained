@@ -25,14 +25,6 @@ Another Rain World level editor. This is an unofficial fork of [pkhead's Rained]
 
 <sub>Measured on a laptop RTX 3070 Ti with a small level in a 1200×800 window. Your numbers will differ.</sub>
 
-**Other changes**
-- When you save a new level, the dialog opens in the folder of the last level you opened or saved, even after a restart.
-- The renderer only loads PNG and BMP images. Before, a malformed TIFF renamed to `.png` could freeze a render. If a tile or prop is really a JPEG or GIF named `.png`, save it again as a real PNG.
-- ImageSharp is updated to 2.1.13.
-- Fixed a crash on startup in builds made without Git history.
-- The update checker looks at this fork's releases.
-- Fixed a crash that could happen at the end of a mass render.
-
 > [!warning]
 > If you've edited `effectsInit.txt` in your Data folder by hand, back it up first. Like the original's `main` branch, this version replaces that file if it came from Rained 2.5.1.
 
