@@ -340,6 +340,10 @@ static class PreferencesWindow
 
         ImGui.SeparatorText("Files");
         {
+            var restoreSession = prefs.RestoreSession;
+            if (ImGui.Checkbox("Reopen the last open levels on startup", ref restoreSession))
+                prefs.RestoreSession = restoreSession;
+
             var saveBackups = prefs.SaveFileBackups;
             if (ImGui.Checkbox("Save backups of files", ref saveBackups))
             {

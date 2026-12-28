@@ -242,6 +242,7 @@ class UserPreferences
     public bool StaticDrizzleLingoRuntime { get; set; }
     public bool ShowRenderPreview { get; set; }
     public bool CheckForUpdates { get; set; }
+    public bool RestoreSession { get; set; } = true;
     public bool OptimizedTilePreviews { get; set; }
     public bool MaterialSelectorPreview { get; set; } = true;
 

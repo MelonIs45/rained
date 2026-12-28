@@ -409,10 +409,10 @@ static class LevelTabBar
     /// <summary>
     /// Make sure that tabs of the same group are next to each other.
     /// </summary>
-    private static void Normalize()
+    public static void Normalize()
     {
         var sorted = new List<LevelTab>();
-        foreach (var tab in tabs)
+        foreach (var tab in GetTabs())
         {
             if (sorted.Contains(tab)) continue;
 

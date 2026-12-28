@@ -102,6 +102,12 @@ sealed class RainEd
     public UserPreferences Preferences;
     private DateTime nextPrefsSave = DateTime.UtcNow.AddSeconds(PREF_SAVE_INTERVAL);
 
+    private readonly string sessionFilePath = Path.Combine(Boot.ConfigPath, "session.json");
+    private DateTime? nextSessionSave = null;
+
+    // the levels that were open when the user requested to quit
+    private (LevelTab[] Tabs, LevelTab? Active)? closingSession = null;
+
     public string AssetDataPath;
     public readonly AssetGraphicsProvider AssetGraphics;
     public readonly MaterialDatabase MaterialDatabase;
@@ -419,10 +425,19 @@ sealed class RainEd
         var levelsToLoad = levelPaths.ToArray();
         DeferToNextFrame(() =>
         {
+            if (Boot.IsMainInstance && Preferences.RestoreSession)
+                RestoreSession();
+
             foreach (var path in levelsToLoad)
             {
                 Log.Information("Boot load " + path);
-                LoadLevel(path);
+
+                // the level may have been open in the last session
+                var openTab = _tabs.Find(x => Util.ArePathsEquivalent(x.FilePath, path));
+                if (openTab is not null)
+                    CurrentTab = openTab;
+                else
+                    LoadLevel(path);
             }
         });
         
@@ -535,6 +550,100 @@ sealed class RainEd
         UserPreferences.SaveToFile(Preferences, prefFilePath);
     }
 
+    private void SaveSession()
+    {
+        nextSessionSave = null;
+        
+        // only one instance can have its levels restored
+        if (!Boot.IsMainInstance) return;
+
+        try
+        {
+            var (tabs, active) = closingSession ?? (LevelTabBar.GetTabs(), CurrentTab);
+            new Session(tabs, active).SaveToFile(sessionFilePath);
+        }
+        catch (Exception e)
+        {
+            Log.Error("Could not save the session: {Error}", e);
+        }
+    }
+
+    /// <summary>
+    /// Open the levels that were open when Rained was last closed.
+    /// </summary>
+    private void RestoreSession()
+    {
+        if (!File.Exists(sessionFilePath)) return;
+
+        Session? session;
+        try
+        {
+            session = Session.LoadFromFile(sessionFilePath);
+
+            // it is written again once the levels are open. this way, a level that
+            // crashes Rained won't prevent it from starting the next time.
+            File.Delete(sessionFilePath);
+        }
+        catch (Exception e)
+        {
+            Log.Error("Could not load the last session: {Error}", e);
+            return;
+        }
+
+        if (session is null) return;
+
+        var groups = session.Groups.Select(x => new LevelTabGroup(x.Name, x.Color) { Collapsed = x.Collapsed }).ToArray();
+        var failed = new List<string>();
+        LevelTab? activeTab = null;
+
+        for (int i = 0; i < session.Levels.Count; i++)
+        {
+            var entry = session.Levels[i];
+            var isActive = i == session.ActiveLevel;
+
+            LevelTab Open(Level level)
+            {
+                var tab = OpenLevel(level, entry.FilePath);
+                entry.Apply(tab);
+                tab.Group = entry.Group is int g ? groups.ElementAtOrDefault(g) : null;
+                return tab;
+            }
+
+            try
+            {
+                Log.UserLogger.Information("Reopen level {Path}", Path.GetFileName(entry.FilePath));
+                var loadRes = LevelFileFormats.AutoDetect(entry.FilePath).Load(entry.FilePath);
+
+                if (loadRes.HadUnrecognizedAssets)
+                {
+                    LevelLoadFailedWindow.Show(loadRes, entry.FilePath, () =>
+                    {
+                        Open(loadRes.Level);
+                        LevelTabBar.Normalize();
+                    });
+                }
+                else
+                {
+                    var tab = Open(loadRes.Level);
+                    if (isActive) activeTab = tab;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.UserLogger.Error("Could not reopen level {Path}:\n{ErrorMessage}", entry.FilePath, e);
+                failed.Add(Path.GetFileName(entry.FilePath));
+            }
+        }
+
+        CurrentTab = activeTab;
+
+        if (failed.Count > 0)
+            EditorWindow.ShowNotification("Could not reopen " + string.Join(", ", failed.Take(3)) + (failed.Count > 3 ? $" and {failed.Count - 3} more" : ""));
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     public void Shutdown()
     {
         systemThemeTimer.Dispose();
@@ -542,6 +651,7 @@ sealed class RainEd
 
         Autotiles.SaveConfig();
         SavePreferences();
+        SaveSession();
 
         levelView?.Renderer.Dispose();
     }
@@ -566,22 +676,29 @@ sealed class RainEd
         }
     }
 
-    public void LoadDefaultLevel()
-    {
-        var tab = new LevelTab();
-        _tabs.Add(tab);
+    public void LoadDefaultLevel() => AddTab(new LevelTab());
 
-        LuaScripting.Modules.RainedModule.DocumentOpenedCallback(_tabs.IndexOf(tab));
-        SwitchTab(tab, true);
-    }
-
-    public void OpenLevel(Level level, string filePath = "")
+    public LevelTab OpenLevel(Level level, string filePath = "")
     {
         var tab = new LevelTab(level, filePath);
+        AddTab(tab);
+        return tab;
+    }
+
+    private void AddTab(LevelTab tab)
+    {
         _tabs.Add(tab);
+        RequestSessionSave();
+
         LuaScripting.Modules.RainedModule.DocumentOpenedCallback(_tabs.IndexOf(tab));
         SwitchTab(tab, true);
     }
+
+    /// <summary>
+    /// Save the session soon, so that it is up to date if Rained doesn't get to close normally.
+    /// </summary>
+    private void RequestSessionSave()
+        => nextSessionSave ??= DateTime.UtcNow.AddSeconds(1);
 
     public LevelLoadResult LoadLevelThrow(string path, LevelLoadOptions? opts = null, bool showLevelLoadFailPopup = true)
         => LoadLevelThrow(path, LevelFileFormats.AutoDetect(path), opts, showLevelLoadFailPopup);
@@ -599,25 +716,13 @@ sealed class RainEd
 
             if (!loadRes.HadUnrecognizedAssets || !showLevelLoadFailPopup)
             {
-                var tab = new LevelTab(loadRes.Level, path);
-                _tabs.Add(tab);
+                OpenLevel(loadRes.Level, path);
                 Log.Information("Done!");
-
-                LuaScripting.Modules.RainedModule.DocumentOpenedCallback(_tabs.IndexOf(tab));
-                SwitchTab(tab, true);
             }
             else
             {
                 // level failed to load due to unrecognized assets
-                LevelLoadFailedWindow.LoadResult = loadRes;
-                LevelLoadFailedWindow.IsWindowOpen = true;
-                LevelLoadFailedWindow.LoadAnywayCallback = () =>
-                {
-                    var tab = new LevelTab(loadRes.Level, path);
-                    _tabs.Add(tab);
-                    LuaScripting.Modules.RainedModule.DocumentOpenedCallback(_tabs.IndexOf(tab));
-                    SwitchTab(tab, true);
-                };
+                LevelLoadFailedWindow.Show(loadRes, path, () => OpenLevel(loadRes.Level, path));
             }
 
             // i think it may be useful to add it to the list
@@ -755,6 +860,7 @@ sealed class RainEd
             if (overwriteDoc)
             {
                 CurrentTab.FilePath = path;
+                RequestSessionSave();
                 CurrentTab.Name = Path.GetFileNameWithoutExtension(path);
 
                 if (path != oldFilePath)
@@ -947,6 +1053,10 @@ sealed class RainEd
 
             LuaScripting.Modules.RainedModule.DocumentChangedCallback(_tabs.IndexOf(_currentTab));
         }
+        else
+        {
+            UpdateTitle();
+        }
     }
 
     public bool CloseTab(LevelTab tab)
@@ -955,6 +1065,7 @@ sealed class RainEd
 
         levelView?.LevelClosed(tab.Level);
         tab.Dispose();
+        RequestSessionSave();
         return _tabs.Remove(tab);
     }
 
@@ -1044,18 +1155,25 @@ sealed class RainEd
         return tcs.Task;
     }
 
-    private async void AsyncCloseWindowRequest()
+    /// <summary>
+    /// Quit the application, after asking what to do with unsaved changes.
+    /// </summary>
+    public async void RequestQuit()
     {
+        // remember what is open before the levels are closed. this may be called again
+        // while the user is still being asked about the first of them.
+        closingSession ??= (LevelTabBar.GetTabs(), CurrentTab);
+
         if (await AssetManagerWindow.AppClose() && await EditorWindow.CloseAllTabs())
-        {
-            Running = false; 
-        }
+            Running = false;
+        else
+            closingSession = null;
     }
     
     public void Draw(float dt)
     {
         if (Raylib.WindowShouldClose())
-            AsyncCloseWindowRequest();
+            RequestQuit();
         
         AssetGraphics.Maintenance();
         AssetGraphics.CleanUpTextures();
@@ -1123,7 +1241,11 @@ sealed class RainEd
         {
             nextPrefsSave = DateTime.UtcNow.AddSeconds(PREF_SAVE_INTERVAL);
             SavePreferences();
+            SaveSession();
         }
+
+        if (DateTime.UtcNow >= nextSessionSave)
+            SaveSession();
         
 #if DEBUG
             if (ImGui.IsKeyPressed(ImGuiKey.F2))

@@ -30,10 +30,11 @@ Another Rain World level editor. This is an unofficial fork of [pkhead's Rained]
 
 ### New features
 
-These were all requested as issues on the original Rained.
+Most of these were requested as issues on the original Rained.
 - **Material previews**: `Tools > Material Previews` renders every material you have installed, and only the new and changed ones after that. The previews use the palette set in `View > Palettes`. ([#38](https://github.com/pkhead/rained/issues/38))
 - **Asset packs**: keep tiles, props and materials in their own folders instead of merging them into the Data folder. Turn it on in the preferences. ([#101](https://github.com/pkhead/rained/issues/101))
 - **Tab groups**: drag a level tab onto another to group them. Groups are shown by color. Right-click a tab to name, recolor or collapse its group. ([#108](https://github.com/pkhead/rained/issues/108))
+- **Reopens your levels**: when Rained starts, the levels that were open last time are there again, with their tab groups and view positions. This can be turned off in the preferences.
 - **Background image** behind the level, to trace a sketch: `View > Background Image`. ([#84](https://github.com/pkhead/rained/issues/84))
 - **Renders for RegionKit's LevelLayerFour**: `File > Render Layer Four`, or `--layer-four`. ([#95](https://github.com/pkhead/rained/issues/95))
 - A second shortcut for each action, and side mouse buttons as shortcuts. ([#16](https://github.com/pkhead/rained/issues/16))

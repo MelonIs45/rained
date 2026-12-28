@@ -11,8 +11,33 @@ static class LevelLoadFailedWindow
 
     public static Action? LoadAnywayCallback = null;
 
+    private static string levelName = "";
+    private static readonly Queue<Action> queue = [];
+
+    /// <summary>
+    /// Ask the user if a level should be opened. If this is already being asked for another level,
+    /// it will show up after that one.
+    /// </summary>
+    public static void Show(LevelLoadResult loadResult, string filePath, Action loadAnywayCallback)
+    {
+        queue.Enqueue(() =>
+        {
+            LoadResult = loadResult;
+            LoadAnywayCallback = loadAnywayCallback;
+            levelName = Path.GetFileName(filePath);
+            IsWindowOpen = true;
+        });
+    }
+
     public static void ShowWindow()
     {
+        // prevent both windows from showing up simultaneously
+        if (!IsWindowOpen && !ImGui.IsPopupOpen(WindowName) && !EmergencySaveWindow.IsWindowOpen && !InitErrorsWindow.IsWindowOpen
+            && queue.TryDequeue(out var showNext))
+        {
+            showNext();
+        }
+
         if (!ImGui.IsPopupOpen(WindowName) && IsWindowOpen)
         {
             ImGui.OpenPopup(WindowName);
@@ -24,6 +49,7 @@ static class LevelLoadFailedWindow
         if (ImGui.BeginPopupModal(WindowName, ref IsWindowOpen, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
             ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
+            ImGui.TextUnformatted(levelName);
             ImGui.TextWrapped("The level contains unrecognized assets. Trying to load the level in this state will have the asset instances removed.");
 
             // show unknown props

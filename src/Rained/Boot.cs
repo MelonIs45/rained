@@ -94,6 +94,11 @@ namespace Rained
         private static BootOptions bootOptions = null!;
         public static BootOptions Options { get => bootOptions; }
 
+        /// <summary>
+        /// False if another instance of Rained was already running when this one started.
+        /// </summary>
+        public static bool IsMainInstance { get; private set; } = true;
+
         // window scale for dpi
         public static float WindowScale { get; set; } = 1.0f;
         
@@ -290,6 +295,7 @@ namespace Rained
                 siMgr = new SingleInstanceManager();
                 bool shouldAbort = siMgr.Start(bootOptions);
                 if (shouldAbort) return;
+                IsMainInstance = siMgr.IsMainInstance;
             }
 
             bool showAltSplashScreen = EulaUpdate.CanEula;

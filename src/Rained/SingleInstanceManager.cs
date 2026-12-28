@@ -27,6 +27,11 @@ class SingleInstanceManager : IDisposable
     private FileStream? lockFileStream;
 
     /// <summary>
+    /// True if there was no other instance of rainED when this one started.
+    /// </summary>
+    public bool IsMainInstance => lockFileStream is not null;
+
+    /// <summary>
     /// Check if an instance of rainED is already running, and if so, open the given level file with it.
     /// </summary>
     /// <param name="bootOptions">The boot options.</param>

@@ -246,12 +246,7 @@ static class EditorWindow
 
                 ImGui.Separator();
                 if (ImGui.MenuItem("Quit", "Alt+F4"))
-                {
-                    PromptUnsavedChanges((bool ok) =>
-                    {
-                        if (ok) RainEd.Instance.Running = false;
-                    });
-                }
+                    RainEd.Instance.DeferToNextFrame(RainEd.Instance.RequestQuit);
 
                 ImGui.EndMenu();
             }
@@ -1091,19 +1086,22 @@ static class EditorWindow
 
     public static async Task<bool> CloseTabs(LevelTab[] tabs)
     {
+        // ask about all of them before closing any, so that nothing is closed if the user cancels
         foreach (var tab in tabs)
         {
+            if (!RainEd.Instance.Tabs.Contains(tab)) continue;
+
             if (tab.ChangeHistory.HasChanges || string.IsNullOrEmpty(tab.FilePath))
                 RainEd.Instance.CurrentTab = tab;
 
-            if (await PromptUnsavedChanges(tab))
-            {
-                RainEd.Instance.CloseTab(tab);
-            }
-            else
-            {
+            if (!await PromptUnsavedChanges(tab))
                 return false;
-            }
+        }
+
+        foreach (var tab in tabs)
+        {
+            if (RainEd.Instance.Tabs.Contains(tab))
+                RainEd.Instance.CloseTab(tab);
         }
 
         return true;
