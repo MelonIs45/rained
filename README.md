@@ -5,7 +5,7 @@
     <a href="https://github.com/MelonIs45/rained/releases">Downloads</a> | <a href="https://pkhead.github.io/rained/en/">Manual</a> | <a href="https://github.com/pkhead/rained">Original Rained</a>
 </p>
 
-Another Rain World level editor. This is an unofficial fork of [pkhead's Rained](https://github.com/pkhead/rained) that uses far less GPU while idle, plus a few smaller fixes. It is based on the original's `main` branch as of 6 December 2026, which is slightly newer than v2.5.1.
+Another Rain World level editor. This is an unofficial fork of [pkhead's Rained](https://github.com/pkhead/rained) that uses far less GPU while idle, and adds features people have asked for, such as material previews, asset packs and tab groups. It is based on the original's `main` branch as of 6 December 2026, which is slightly newer than v2.5.1.
 
 > [!tip]
 > **Recommended: [Rained visualiser](https://github.com/MelonIs45/rained-visualiser).** It opens a window next to Rained showing roughly what your room will look like in the game, and updates as you edit. This fork fixes the high idle GPU use that its live link causes in the original Rained.
@@ -33,7 +33,12 @@ Another Rain World level editor. This is an unofficial fork of [pkhead's Rained]
 - The update checker looks at this fork's releases.
 - Fixed a crash that could happen at the end of a mass render.
 
-**Features requested for the original**
+> [!warning]
+> If you've edited `effectsInit.txt` in your Data folder by hand, back it up first. Like the original's `main` branch, this version replaces that file if it came from Rained 2.5.1.
+
+### New features
+
+These were all requested as issues on the original Rained.
 - **Material previews**: `Tools > Material Previews` renders every material you have installed, and only the new and changed ones after that. The previews use the palette set in `View > Palettes`. ([#38](https://github.com/pkhead/rained/issues/38))
 - **Asset packs**: keep tiles, props and materials in their own folders instead of merging them into the Data folder. Turn it on in the preferences. ([#101](https://github.com/pkhead/rained/issues/101))
 - **Tab groups**: drag a level tab onto another to group them. Right-click tabs and groups for names and colors. ([#108](https://github.com/pkhead/rained/issues/108))
@@ -45,9 +50,6 @@ Another Rain World level editor. This is an unofficial fork of [pkhead's Rained]
 - A strength setting for effects. ([#76](https://github.com/pkhead/rained/issues/76))
 - On Windows: a button to use the system's file picker, `.rwlz` file association, and a theme that follows the light or dark mode. ([#99](https://github.com/pkhead/rained/issues/99), [#57](https://github.com/pkhead/rained/issues/57), [#61](https://github.com/pkhead/rained/issues/61))
 - More Lua functions for the light and tile editors. ([#86](https://github.com/pkhead/rained/issues/86), [#89](https://github.com/pkhead/rained/issues/89))
-
-> [!warning]
-> If you've edited `effectsInit.txt` in your Data folder by hand, back it up first. Like the original's `main` branch, this version replaces that file if it came from Rained 2.5.1.
 
 ## Features
 - Ease of use
