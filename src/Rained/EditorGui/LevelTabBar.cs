@@ -3,7 +3,7 @@ using ImGuiNET;
 namespace Rained.EditorGui;
 
 /// <summary>
-/// A named group of level tabs.
+/// A group of level tabs. The name is optional.
 /// </summary>
 class LevelTabGroup(string name, Vector3 color)
 {
@@ -82,7 +82,7 @@ static class LevelTabBar
     /// <returns>False if the tab is hidden, because its group is collapsed.</returns>
     public static bool BeginTab(LevelTab tab)
     {
-        if (tab.Group is not null && tab.Group != shownGroup)
+        if (tab.Group is not null && tab.Group != shownGroup && HasHeader(tab.Group))
             ShowGroupHeader(tab.Group);
         shownGroup = tab.Group;
 
@@ -159,7 +159,12 @@ static class LevelTabBar
                 if (groups.Length > 0) ImGui.Separator();
                 foreach (var group in groups)
                 {
-                    if (ImGui.MenuItem($"{group.Name}##{group.ID}", null, tab.Group == group))
+                    var size = ImGui.GetTextLineHeight();
+                    ImGui.ColorButton("##Color" + group.ID, new Vector4(group.Color, 1f), ImGuiColorEditFlags.NoTooltip | ImGuiColorEditFlags.NoDragDrop, new Vector2(size, size));
+                    ImGui.SameLine();
+
+                    var name = string.IsNullOrWhiteSpace(group.Name) ? GetLevelNames(tabs.Where(x => x.Group == group), ", ", 3) : group.Name;
+                    if (ImGui.MenuItem($"{name}###Group{group.ID}", null, tab.Group == group))
                     {
                         tab.Group = group;
                         Normalize();
@@ -171,6 +176,20 @@ static class LevelTabBar
 
             if (ImGui.MenuItem("Remove from Group", tab.Group is not null))
                 RemoveFromGroup(tab);
+
+            if (tab.Group is not null)
+            {
+                if (ImGui.MenuItem(tab.Group.Collapsed ? "Expand Group" : "Collapse Group"))
+                    tab.Group.Collapsed = !tab.Group.Collapsed;
+
+                if (ImGui.BeginMenu("Edit Group"))
+                {
+                    GroupMenu(tab.Group);
+                    ImGui.EndMenu();
+                }
+
+                ImGui.Separator();
+            }
 
             if (ImGui.BeginMenu("Color"))
             {
@@ -196,12 +215,16 @@ static class LevelTabBar
 
     private static void ShowGroupHeader(LevelTabGroup group)
     {
-        var members = tabs.Count(x => x.Group == group);
-        var label = group.Collapsed ? $"+ {group.Name} ({members})" : $"- {group.Name}";
+        var hidden = tabs.Where(x => x.Group == group && group.Collapsed && x != RainEd.Instance.CurrentTab).ToArray();
+        var label = (group.Name.Trim() + (hidden.Length > 0 ? $" +{hidden.Length}" : "")).Trim();
+        if (label.Length == 0) label = "+";
 
         PushColor(group.Color, true);
         var clicked = ImGui.TabItemButton($"{label}###TabGroup{group.ID}");
         PopColor();
+
+        if (hidden.Length > 0)
+            ImGui.SetItemTooltip(GetLevelNames(hidden, "\n", 20).Replace("%", "%%"));
 
         if (clicked)
             group.Collapsed = !group.Collapsed;
@@ -225,34 +248,48 @@ static class LevelTabBar
             ImGui.EndDragDropTarget();
         }
 
-        if (ImGui.BeginPopupContextItem("GroupContext" + group.ID))
+        if (ImGui.BeginPopupContextItem(GetGroupPopupName(group)))
         {
-            if (ImGui.IsWindowAppearing())
-                ImGui.SetKeyboardFocusHere();
-
-            ImGui.SetNextItemWidth(ImGui.GetTextLineHeight() * 12f);
-            if (ImGui.InputText("Name", ref group.Name, 64, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
-                ImGui.CloseCurrentPopup();
-
-            ColorPicker(ref group.Color);
-            ImGui.Separator();
-
-            if (ImGui.MenuItem(group.Collapsed ? "Expand" : "Collapse"))
-                group.Collapsed = !group.Collapsed;
-
-            if (ImGui.MenuItem("Ungroup"))
-            {
-                foreach (var tab in tabs)
-                {
-                    if (tab.Group == group) tab.Group = null;
-                }
-            }
-
-            if (ImGui.MenuItem("Close Levels"))
-                _ = EditorWindow.CloseTabs([..tabs.Where(x => x.Group == group)]);
-
+            GroupMenu(group);
             ImGui.EndPopup();
         }
+    }
+
+    private static string GetGroupPopupName(LevelTabGroup group) => "GroupContext" + group.ID;
+
+    /// <summary>
+    /// Whether the group has its own tab. Otherwise, it is only shown by the color of its levels.
+    /// </summary>
+    private static bool HasHeader(LevelTabGroup group)
+        => group.Collapsed || !string.IsNullOrWhiteSpace(group.Name)
+            // the name may be empty for a moment while the user is changing it
+            || ImGui.IsPopupOpen(GetGroupPopupName(group));
+
+    private static void GroupMenu(LevelTabGroup group)
+    {
+        if (ImGui.IsWindowAppearing())
+            ImGui.SetKeyboardFocusHere();
+
+        ImGui.SetNextItemWidth(ImGui.GetTextLineHeight() * 12f);
+        if (ImGui.InputText("Name", ref group.Name, 64, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
+            ImGui.CloseCurrentPopup();
+
+        ColorPicker(ref group.Color);
+        ImGui.Separator();
+
+        if (ImGui.MenuItem(group.Collapsed ? "Expand" : "Collapse"))
+            group.Collapsed = !group.Collapsed;
+
+        if (ImGui.MenuItem("Ungroup"))
+        {
+            foreach (var tab in tabs)
+            {
+                if (tab.Group == group) tab.Group = null;
+            }
+        }
+
+        if (ImGui.MenuItem("Close Levels"))
+            _ = EditorWindow.CloseTabs([..tabs.Where(x => x.Group == group)]);
     }
 
     private static bool AcceptTab(out LevelTab tab)
@@ -316,6 +353,12 @@ static class LevelTabBar
         pushedColors = 0;
     }
 
+    private static string GetLevelNames(IEnumerable<LevelTab> levels, string separator, int max)
+    {
+        var names = levels.Select(x => x.Name).ToArray();
+        return string.Join(separator, names.Take(max)) + (names.Length > max ? separator + "..." : "");
+    }
+
     private static LevelTabGroup[] GetGroups()
         => [..tabs.Select(x => x.Group).OfType<LevelTabGroup>().Distinct()];
 
@@ -324,7 +367,8 @@ static class LevelTabBar
         // use a color that isn't used yet, if there is one
         var used = GetGroups().Select(x => x.Color).ToArray();
         var color = Colors.Where(x => !used.Contains(x)).FirstOrDefault(Colors[groupCounter % Colors.Length]);
-        return new LevelTabGroup($"Group {++groupCounter}", color);
+        groupCounter++;
+        return new LevelTabGroup("", color);
     }
 
     private static void GroupTabs(LevelTab target, LevelTab tab)
