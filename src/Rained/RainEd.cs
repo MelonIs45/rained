@@ -39,7 +39,7 @@ sealed class RainEd
 
     // identifies builds of this fork. must match the end of the GitHub release name,
     // since the update checker compares the two.
-    private const string ForkSuffix = "-melon.3";
+    private const string ForkSuffix = "-melon.4";
 
     public static RainEd Instance = null!;
 
