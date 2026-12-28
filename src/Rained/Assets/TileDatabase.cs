@@ -300,7 +300,7 @@ class TileDatabase
 
         // read Init.txt
         int lineNo = 1;
-        foreach (var line in File.ReadLines(Path.Combine(AssetDataPath.GetPath(), "Graphics", "Init.txt")))
+        foreach (var line in File.ReadLines(AssetPacks.GetFilePath("Graphics", "Init.txt")))
         {
             ProcessLine(line, lineNo++);
         }

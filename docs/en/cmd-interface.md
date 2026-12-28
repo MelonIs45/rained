@@ -28,6 +28,8 @@ Usage:
 --threads -t <count>        Optional max degree of parallelism to use when rendering.
                             The default is the number of available cores minus one.
                             Zero means it will be unbound.
+--layer-four                Render with the camera angles used for RegionKit's
+                            LevelLayerFour object. The images are saved with an _llf suffix.
 --no-autoloads              Don't run init.lua and other autoloading scripts on startup.
 --script <path>             Run the given Lua script, then exit. Does not start the GUI.
                             Pass - to read from the standard input stream. Any level

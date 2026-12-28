@@ -29,6 +29,12 @@ class DrizzleMassRender : IDisposable
     /// </summary>
     public bool LayerFour { get; init; } = false;
 
+    /// <summary>
+    /// If set, this is called for each rendered screen instead of saving it to the Levels folder.
+    /// It may be called from any thread.
+    /// </summary>
+    public Action<string, int, LingoImage>? ScreenHandler { get; init; } = null;
+
     private readonly int _maxThreads;
     private readonly int _threadStackSize = DrizzleManager.UseCustomStackSize ? DrizzleManager.ThreadStackSize : 0;
     private int _levelsCompleted = 0;
@@ -36,6 +42,7 @@ class DrizzleMassRender : IDisposable
 
     private readonly LinkedList<LingoRuntime> _runtimes = []; // available runtime clones
     private readonly LinkedList<Thread> _activeThreads = [];
+    private readonly List<Thread> _startedThreads = [];
     private readonly LinkedList<MassRenderLevelCompleted> _levelCompletions = [];
     private readonly Queue<(Thread thread, LevelRenderParameters @params)> _levelQueue;
 
@@ -87,6 +94,10 @@ class DrizzleMassRender : IDisposable
 
     public void Dispose()
     {
+        // threads use the wait handle after they reported that the level was completed
+        foreach (var thread in _startedThreads)
+            thread.Join();
+
         _waitHandle.Dispose();
     }
 
@@ -125,11 +136,12 @@ class DrizzleMassRender : IDisposable
             EditorRuntimeHelpers.RunLoadLevel(runtime, levelTxt);
             DrizzleManager.SetLayerFour(movie, LayerFour);
 
-            var renderer = new LevelRenderer(runtime, null);
+            var renderer = new LevelRenderer(runtime, null) { WriteFiles = ScreenHandler is null };
 
             renderer.OnScreenRenderCompleted += (int index, LingoImage img) =>
             {
                 finishedScreens.Add(index);
+                ScreenHandler?.Invoke(param.levelPath, index, img);
             };
 
             if (_cancel is not null || _progress is not null)
@@ -163,7 +175,7 @@ class DrizzleMassRender : IDisposable
         }
         finally
         {
-            lock (runtime) _runtimes.AddLast(runtime);
+            lock (_runtimes) _runtimes.AddLast(runtime);
             lock (_activeThreads) _activeThreads.Remove(Thread.CurrentThread);
 
             _waitHandle.Set();
@@ -265,6 +277,7 @@ class DrizzleMassRender : IDisposable
                     _progress?.Report(new MassRenderBeginLevel(@params.levelPath));
                     lock (_activeThreads) _activeThreads.AddLast(thread);
                     thread.Start(@params);
+                    _startedThreads.Add(thread);
                 }
             }
         }

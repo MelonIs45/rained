@@ -22,6 +22,11 @@ class PaletteRenderer : IDisposable
     private int _textureIndex;
     private int _textureFadeIndex;
     private float _textureMix;
+
+    // the texture for the level colors shader. it is only created if needed.
+    private Glib.Texture? _levelTexture;
+    private (int index, int fadeIndex, float mix, int version) _levelTextureState;
+    private int _version = 0; // incremented when palettes are reloaded
     
     public PaletteRenderer()
     {
@@ -38,6 +43,7 @@ class PaletteRenderer : IDisposable
     {
         Palettes.Clear();
         _textureDirty = true;
+        _version++;
 
         foreach (var filePath in ConfigDirectory.EnumerateFiles("palettes"))
         {
@@ -175,6 +181,43 @@ class PaletteRenderer : IDisposable
     }
 
     /// <summary>
+    /// A value that is different when the resulting palette is.
+    /// </summary>
+    public (int index, int fadeIndex, float mix, int version) State => (Index, FadeIndex, Mix, _version);
+
+    /// <summary>
+    /// Use the shader which colors rendered levels for the upcoming draw operations.
+    /// </summary>
+    public void BeginLevelColorsShaderMode()
+    {
+        if (_levelTexture is null || _levelTextureState != State)
+        {
+            _levelTextureState = State;
+            _levelTexture ??= Glib.Texture.Create(Palette.TextureWidth, Palette.TextureHeight, Glib.PixelFormat.RGBA);
+            _levelTexture.FilterMode = Glib.TextureFilterMode.Nearest;
+
+            var a = GetPalette(Index).Pixels;
+            var b = GetPalette(FadeIndex).Pixels;
+            using var img = Glib.Image.FromColor(Palette.TextureWidth, Palette.TextureHeight, Glib.Color.Black, Glib.PixelFormat.RGBA);
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                img.SetPixel(i % Palette.TextureWidth, i / Palette.TextureWidth, Glib.Color.FromRGBA(
+                    (int)Lerp(a[i].R, b[i].R, Mix),
+                    (int)Lerp(a[i].G, b[i].G, Mix),
+                    (int)Lerp(a[i].B, b[i].B, Mix)
+                ));
+            }
+
+            _levelTexture.UpdateFromImage(img);
+        }
+
+        var shader = Shaders.LevelColorsShader;
+        Raylib.BeginShaderMode(shader);
+        shader.GlibShader.SetUniform("u_levelPaletteTex", _levelTexture);
+    }
+
+    /// <summary>
     /// Use the palette shader for the upcoming draw operations.
     /// <br/><br/>
     /// Make sure the palette was recently updated using UpdatePaletteTexture before use.
@@ -189,6 +232,7 @@ class PaletteRenderer : IDisposable
     public void Dispose()
     {
         paletteTexture.Dispose();
+        _levelTexture?.Dispose();
         _paletteImgBuf.Dispose();
     }
 }

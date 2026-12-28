@@ -25,6 +25,14 @@ record class Palette
     public readonly Color BlackColor;
     public readonly Color ShortcutSymbolColor;
 
+    public const int TextureWidth = 32;
+    public const int TextureHeight = 8;
+
+    /// <summary>
+    /// The first 8 rows of the palette image, which is the part without rain.
+    /// </summary>
+    public readonly Color[] Pixels = new Color[TextureWidth * TextureHeight];
+
     private readonly PaletteShadeColors[] sunPalette;
     private readonly PaletteShadeColors[] shadowPalette;
 
@@ -33,6 +41,7 @@ record class Palette
 
     public Palette()
     {
+        Array.Fill(Pixels, Color.Black);
         SkyColor = Color.Black;
         FogColor = Color.Black;
         BlackColor = Color.Black;
@@ -64,6 +73,12 @@ record class Palette
         using var img = RlManaged.Image.Load(filePath);
         if (!Raylib.IsImageReady(img))
             throw new Exception($"Could not load palette image '${filePath}'");
+
+        for (int y = 0; y < TextureHeight; y++)
+        {
+            for (int x = 0; x < TextureWidth; x++)
+                Pixels[y * TextureWidth + x] = Raylib.GetImageColor(img, x, y);
+        }
 
         SkyColor = Raylib.GetImageColor(img, 0, 0);
         FogColor = Raylib.GetImageColor(img, 1, 0);

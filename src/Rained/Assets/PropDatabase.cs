@@ -384,9 +384,7 @@ record class PropInit
         else
         {
             // headless image loading (no gpu)
-            string texturePath = AssetGraphicsProvider.GetFilePath(
-                Path.Combine(AssetDataPath.GetPath(), "Props"),
-                Name + ".png");
+            string texturePath = AssetPacks.GetFilePath("Props", Name + ".png");
 
             if (!File.Exists(texturePath) && DrizzleCast.GetFileName(Name + ".png", out string? castPath))
             {
@@ -674,7 +672,7 @@ class PropDatabase
     private void InitProps(TileDatabase tileDatabase)
     {
         // read prop init file
-        var initFilePath = Path.Combine(AssetDataPath.GetPath(), "Props", "Init.txt");
+        var initFilePath = AssetPacks.GetFilePath("Props", "Init.txt");
         var lingoParser = new Lingo.LingoParser();
         int lineNo = 0;
 

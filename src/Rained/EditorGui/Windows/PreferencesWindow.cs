@@ -512,6 +512,8 @@ static class PreferencesWindow
             }
         }
 
+        ShowAssetPackPreferences(entered);
+
         ImGui.SeparatorText("Miscellaneous");
         {
             // they've brainwashed me to not add this
@@ -590,6 +592,79 @@ static class PreferencesWindow
         }
         
         ImGui.PopItemWidth();
+    }
+
+    private static List<AssetPacks.Pack> foundAssetPacks = [];
+
+    private static void ShowAssetPackPreferences(bool entered)
+    {
+        var prefs = RainEd.Instance.Preferences;
+
+        if (entered)
+        {
+            try
+            {
+                foundAssetPacks = AssetPacks.FindPacks();
+            }
+            catch (Exception e)
+            {
+                Log.Error("Could not list asset packs: {Message}", e.Message);
+                foundAssetPacks = [];
+            }
+        }
+
+        ImGui.SeparatorText("Asset Packs");
+
+        var useAssetPacks = prefs.UseAssetPacks;
+        if (ImGui.Checkbox("Load asset packs", ref useAssetPacks))
+            prefs.UseAssetPacks = useAssetPacks;
+
+        ImGui.SameLine();
+        ImGui.TextDisabled("(?)");
+        if (ImGui.BeginItemTooltip())
+        {
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 25.0f);
+            ImGui.TextWrapped("An asset pack is a folder with its own Graphics, Props and/or Materials folder, each with an Init.txt and images. They are added to the tiles, props and materials of the data folder in the editor and in renders, without changing any of the files.\n\nIf an asset has the same name as an existing one, it is skipped. Others need the same assets in order to open or render your levels.\n\nRestart Rained for changes to take effect.");
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Open Folder"))
+        {
+            Directory.CreateDirectory(AssetPacks.PacksPath);
+            RainEd.Instance.ShowPathInSystemBrowser(AssetPacks.PacksPath, false);
+        }
+
+        if (!prefs.UseAssetPacks) return;
+
+        if (foundAssetPacks.Count == 0)
+            ImGui.TextDisabled("No asset packs found");
+
+        foreach (var pack in foundAssetPacks)
+        {
+            var enabled = !prefs.DisabledAssetPacks.Contains(pack.Name);
+            if (ImGui.Checkbox(pack.Name, ref enabled))
+            {
+                if (enabled)
+                    prefs.DisabledAssetPacks.Remove(pack.Name);
+                else
+                    prefs.DisabledAssetPacks.Add(pack.Name);
+            }
+
+            ImGui.SameLine();
+            var loaded = AssetPacks.LoadedPacks.FirstOrDefault(x => x.Name == pack.Name);
+            if (loaded is null)
+            {
+                ImGui.TextDisabled(enabled ? "(restart to load)" : "(disabled)");
+            }
+            else
+            {
+                ImGui.TextDisabled($"({loaded.AssetCount} assets, {loaded.SkippedAssets.Count} skipped)");
+                if (loaded.SkippedAssets.Count > 0)
+                    ImGui.SetItemTooltip("Already defined elsewhere:\n" + string.Join('\n', loaded.SkippedAssets.Take(20)));
+            }
+        }
     }
 
     private static void ShowInterfaceTab(bool entered)

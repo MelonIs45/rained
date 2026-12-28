@@ -112,6 +112,7 @@ static class DrizzleManager
 
         SixLabors.ImageSharp.Configuration.Default.PreferContiguousImageBuffers = true;
         LingoRuntime.MovieBasePath = dataPath + Path.DirectorySeparatorChar;
+        LingoRuntime.FileResolver = AssetPacks.Resolve;
         LingoRuntime.CastPath = DrizzleCast.DirectoryPath + Path.DirectorySeparatorChar;
 
         var runtime = new LingoRuntime(typeof(MovieScript).Assembly);

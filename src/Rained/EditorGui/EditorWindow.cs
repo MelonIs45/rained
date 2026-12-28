@@ -386,6 +386,11 @@ static class EditorWindow
                     PaletteWindow.IsWindowOpen = !PaletteWindow.IsWindowOpen;
                 }
 
+                if (ImGui.MenuItem("Background Image", null, BackgroundImageWindow.IsWindowOpen, fileActive))
+                {
+                    BackgroundImageWindow.IsWindowOpen = !BackgroundImageWindow.IsWindowOpen;
+                }
+
                 if (ImGui.BeginMenu("Tile Preview"))
                 {
                     var viewGfx = prefs.ViewTileGraphicPreview;
@@ -470,6 +475,11 @@ static class EditorWindow
                 if (ImGui.MenuItem("Asset Manager"))
                 {
                     AssetManagerWindow.OpenWindow();
+                }
+
+                if (ImGui.MenuItem("Material Previews..."))
+                {
+                    MaterialPreviewWindow.OpenWindow();
                 }
 
                 LuaScripting.Modules.GuiModule.MenuHook("Tools", true);
@@ -709,6 +719,7 @@ static class EditorWindow
     {
         ShortcutsWindow.ShowWindow();
         PaletteWindow.ShowWindow();
+        BackgroundImageWindow.ShowWindow();
     }
 
     /// <summary>
@@ -725,6 +736,7 @@ static class EditorWindow
         EmergencySaveWindow.ShowWindow();
         NewLevelWindow.ShowWindow();
         MassRenderWindow.ShowWindow();
+        MaterialPreviewWindow.ShowWindow();
         InitErrorsWindow.ShowWindow();
         LogsWindow.ShowWindow();
         EulaUpdate.EULAWindowUpdate();
@@ -770,7 +782,10 @@ static class EditorWindow
         {
             var dockspaceId = ImGui.GetID("Dockspace");
             
-            if (ImGui.BeginTabBar("AAA", ImGuiTabBarFlags.DrawSelectedOverline | ImGuiTabBarFlags.Reorderable))
+            var tabBarFlags = ImGuiTabBarFlags.DrawSelectedOverline;
+            var levelTabs = LevelTabBar.Begin(ref tabBarFlags);
+
+            if (ImGui.BeginTabBar("AAA", tabBarFlags))
             {
                 // if a tab switch was forced by outside code setting TabIndex
                 bool tabChanged = _prevTab != RainEd.Instance.CurrentTab;
@@ -802,9 +817,11 @@ static class EditorWindow
                 }
 
                 var tabIndex = 0;
-                foreach (var tab in RainEd.Instance.Tabs.ToArray())
+                foreach (var tab in levelTabs)
                 {
-                    var tabId = tab.Name + "###" + tabIndex;
+                    if (!LevelTabBar.BeginTab(tab)) continue;
+
+                    var tabId = tab.Name + "###Level" + tab.ID;
                     var open = true;
 
                     // use SetSelected on relevant tab if a tab switch was forced
@@ -821,7 +838,10 @@ static class EditorWindow
                         tabFlags |= ImGuiTabItemFlags.UnsavedDocument;
                     }
 
-                    if (ImGui.BeginTabItem(tabId, ref open, tabFlags))
+                    var tabShown = ImGui.BeginTabItem(tabId, ref open, tabFlags);
+                    if (LevelTabBar.EndTab(tab)) open = false;
+
+                    if (tabShown)
                     {
                         if (!tabChanged)
                             RainEd.Instance.CurrentTab = tab;
@@ -1059,10 +1079,10 @@ static class EditorWindow
         }
     }
 
-    public static async Task<bool> CloseAllTabs()
-    {
-        LevelTab[] tabs = [..RainEd.Instance.Tabs];
+    public static Task<bool> CloseAllTabs() => CloseTabs([..RainEd.Instance.Tabs]);
 
+    public static async Task<bool> CloseTabs(LevelTab[] tabs)
+    {
         foreach (var tab in tabs)
         {
             if (tab.ChangeHistory.HasChanges || string.IsNullOrEmpty(tab.FilePath))

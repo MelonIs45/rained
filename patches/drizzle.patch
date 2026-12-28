@@ -50,15 +50,50 @@ index 3149629..bf64138 100644
          // TODO: loading of low-bit images, maybe.
          return new LingoImage(img);
      }
+diff --git a/Drizzle.Lingo.Runtime/LingoRuntime.FileSystem.cs b/Drizzle.Lingo.Runtime/LingoRuntime.FileSystem.cs
+index 5b9bca3..743dbcd 100644
+--- a/Drizzle.Lingo.Runtime/LingoRuntime.FileSystem.cs
++++ b/Drizzle.Lingo.Runtime/LingoRuntime.FileSystem.cs
+@@ -9,6 +9,12 @@ public partial class LingoRuntime
+     // pkhead modification
+     public static /*readonly*/ string MovieBasePath;
+ 
++    /// <summary>
++    /// If set, this is called with the relative path of each file that will be read. It may return the full path
++    /// of a file to use instead, or null to use the one in MovieBasePath.
++    /// </summary>
++    public static Func<string, string?>? FileResolver = null;
++
+     static LingoRuntime()
+     {
+ #if FULL_RELEASE
+@@ -22,6 +28,9 @@ public partial class LingoRuntime
+ 
+     public string GetFilePath(string relPath)
+     {
++        if (FileResolver?.Invoke(relPath) is { } resolvedPath)
++            return resolvedPath;
++
+         var fullPath = Path.Combine(MovieBasePath, relPath);
+         if (File.Exists(fullPath))
+             return fullPath;
 diff --git a/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs b/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
-index 571d87a..206c475 100644
+index 571d87a..d4f475b 100644
 --- a/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
 +++ b/Drizzle.Logic/Rendering/LevelRenderer.RenderCore.cs
-@@ -57,11 +57,12 @@ public sealed partial class LevelRenderer
+@@ -57,11 +57,20 @@ public sealed partial class LevelRenderer
                  RenderFinished();
  
                  RenderStartFrame(RenderStage.SaveFile);
 -                // Save image.
++
++                if (!WriteFiles)
++                {
++                    OnScreenRenderCompleted?.Invoke(camIndex, _runtime.GetCastMember("finalImage")!.image!);
++                    _countCamerasDone += 1;
++                    continue;
++                }
++
 +                // Save image. Level layer four renders use the same suffix as the original editor.
 +                var suffix = LingoGlobal.ToBool(Movie.ldEvilCangleLayer) ? "_llf" : "";
                  var fileName = Path.Combine(
@@ -69,3 +104,29 @@ index 571d87a..206c475 100644
  
                  using var file = File.Create(fileName);
                  var image = _runtime.GetCastMember("finalImage")!.image!;
+@@ -86,6 +95,8 @@ public sealed partial class LevelRenderer
+             }
+         }
+ 
++        if (!WriteFiles) return;
++
+         // Output level data.
+         Movie.newmakelevel(Movie.gLoadedName);
+     }
+diff --git a/Drizzle.Logic/Rendering/LevelRenderer.cs b/Drizzle.Logic/Rendering/LevelRenderer.cs
+index e237764..bc7d27c 100644
+--- a/Drizzle.Logic/Rendering/LevelRenderer.cs
++++ b/Drizzle.Logic/Rendering/LevelRenderer.cs
+@@ -19,6 +19,12 @@ public sealed partial class LevelRenderer : ILingoRuntimeManager
+ 
+     // That's cam, final image.
+     public event Action<int, LingoImage>? OnScreenRenderCompleted;
++
++    /// <summary>
++    /// If false, no files are written to the Levels folder. OnScreenRenderCompleted can be used
++    /// to obtain the rendered images.
++    /// </summary>
++    public bool WriteFiles { get; init; } = true;
+     private readonly Channel<RenderCmd> _cmdChannel;
+ 
+     private readonly RenderStage? _pauseOnStage;

@@ -756,6 +756,9 @@ sealed class RainEd
             {
                 CurrentTab.FilePath = path;
                 CurrentTab.Name = Path.GetFileNameWithoutExtension(path);
+
+                if (path != oldFilePath)
+                    CurrentTab.Background.Store(path);
                 UpdateTitle();
             }
 

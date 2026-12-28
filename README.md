@@ -31,6 +31,20 @@ Another Rain World level editor. This is an unofficial fork of [pkhead's Rained]
 - ImageSharp is updated to 2.1.13.
 - Fixed a crash on startup in builds made without Git history.
 - The update checker looks at this fork's releases.
+- Fixed a crash that could happen at the end of a mass render.
+
+**Features requested for the original**
+- **Material previews**: `Tools > Material Previews` renders every material you have installed, and only the new and changed ones after that. The previews use the palette set in `View > Palettes`. ([#38](https://github.com/pkhead/rained/issues/38))
+- **Asset packs**: keep tiles, props and materials in their own folders instead of merging them into the Data folder. Turn it on in the preferences. ([#101](https://github.com/pkhead/rained/issues/101))
+- **Tab groups**: drag a level tab onto another to group them. Right-click tabs and groups for names and colors. ([#108](https://github.com/pkhead/rained/issues/108))
+- **Background image** behind the level, to trace a sketch: `View > Background Image`. ([#84](https://github.com/pkhead/rained/issues/84))
+- **Renders for RegionKit's LevelLayerFour**: `File > Render Layer Four`, or `--layer-four`. ([#95](https://github.com/pkhead/rained/issues/95))
+- A second shortcut for each action, and side mouse buttons as shortcuts. ([#16](https://github.com/pkhead/rained/issues/16))
+- A line tool in the geometry editor. ([#35](https://github.com/pkhead/rained/issues/35))
+- A preview of the prop you're about to place, and a field to type a prop's rotation. ([#15](https://github.com/pkhead/rained/issues/15), [#29](https://github.com/pkhead/rained/issues/29))
+- A strength setting for effects. ([#76](https://github.com/pkhead/rained/issues/76))
+- On Windows: a button to use the system's file picker, `.rwlz` file association, and a theme that follows the light or dark mode. ([#99](https://github.com/pkhead/rained/issues/99), [#57](https://github.com/pkhead/rained/issues/57), [#61](https://github.com/pkhead/rained/issues/61))
+- More Lua functions for the light and tile editors. ([#86](https://github.com/pkhead/rained/issues/86), [#89](https://github.com/pkhead/rained/issues/89))
 
 > [!warning]
 > If you've edited `effectsInit.txt` in your Data folder by hand, back it up first. Like the original's `main` branch, this version replaces that file if it came from Rained 2.5.1.

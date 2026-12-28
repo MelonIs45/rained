@@ -61,6 +61,11 @@ static class Shaders
     /// </summary>
     public static RlManaged.Shader UvRepeatShader { get; private set; } = null!;
 
+    /// <summary>
+    /// The shader that applies the palette to a level rendered by Drizzle.
+    /// </summary>
+    public static RlManaged.Shader LevelColorsShader { get; private set; } = null!;
+
     public static RlManaged.Shader OutlineMarqueeShader { get; private set; } = null!;
 
     public static void LoadShaders()
@@ -77,6 +82,7 @@ static class Shaders
         RenderPreviewLayerShader = RlManaged.Shader.Load(null, "render_preview.frag");
         RenderPreviewLightShader = RlManaged.Shader.Load(null, "bitmap_render_preview.frag");
         UvRepeatShader = RlManaged.Shader.Load(null, "uv_repeat.frag");
+        LevelColorsShader = RlManaged.Shader.Load(null, "level_colors.frag");
         OutlineMarqueeShader = RlManaged.Shader.Load(null, "outline_marquee.frag");
     }
 }

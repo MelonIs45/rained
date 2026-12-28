@@ -22,6 +22,28 @@ class LevelTab : IDisposable
     public float ZoomSteps = 0;
     public int WorkLayer = 0;
 
+    /// <summary>
+    /// The image shown behind the level.
+    /// </summary>
+    public readonly Rendering.LevelBackground Background = new();
+
+    private static int nextId = 0;
+
+    /// <summary>
+    /// Identifies this tab for as long as it is open.
+    /// </summary>
+    public readonly int ID = nextId++;
+
+    /// <summary>
+    /// The group the tab is in, or null if it isn't in one.
+    /// </summary>
+    public EditorGui.LevelTabGroup? Group = null;
+
+    /// <summary>
+    /// The color of the tab. If null, it is the color of the group or the default one.
+    /// </summary>
+    public Vector3? Color = null;
+
     public LevelTab()
     {
         FilePath = string.Empty;
@@ -38,6 +60,7 @@ class LevelTab : IDisposable
         Level = level;
         ChangeHistory = new ChangeHistory.ChangeHistory();
         NodeData = new LevelNodeData(Level);
+        Background.Load(filePath);
 
         if (FilePath is not null && Path.GetDirectoryName(FilePath) == RainEd.EmergencySaveFolder)
         {
@@ -58,5 +81,6 @@ class LevelTab : IDisposable
     public void Dispose()
     {
         Level.Dispose();
+        Background.Dispose();
     }
 }

@@ -476,6 +476,9 @@ class UserPreferences
 
     public string Theme { get; set; }
 
+    public bool UseAssetPacks { get; set; } = false;
+    public List<string> DisabledAssetPacks { get; set; } = [];
+
     /// <summary>
     /// If true, LightTheme or DarkTheme is used depending on the theme of the operating system.
     /// Otherwise, Theme is used.

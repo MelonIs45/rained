@@ -696,7 +696,7 @@ class LevelEditRender : IDisposable
         var level = RainEd.Instance.Level;
 
         // draw level background
-        Raylib.DrawRectangle(0, 0, level.Width * Level.TileSize, level.Height * Level.TileSize, LevelWindow.BackgroundColor);
+        LevelBackground.DrawCurrent();
         
         // draw the layers
         var drawTiles = config.DrawTiles || RainEd.Instance.Preferences.ViewTiles;
@@ -745,7 +745,7 @@ class LevelEditRender : IDisposable
         var window = RainEd.Instance.LevelView;
 
         // draw level background
-        Raylib.DrawRectangle(0, 0, level.Width * Level.TileSize, level.Height * Level.TileSize, LevelWindow.BackgroundColor);
+        LevelBackground.DrawCurrent();
         
         // draw the layers
         var drawTiles = config.DrawTiles || RainEd.Instance.Preferences.ViewTiles;

@@ -100,7 +100,7 @@ class AssetGraphicsProvider
         // find prop path
         // for some reason, previews for drought props are in cast data instead of in the Props folder
         // kind of annoying. so i just put those images in assets/drizzle-cast
-        string texturePath = GetFilePath(Path.Combine(RainEd.Instance.AssetDataPath, "Props"), assetName + ".png");
+        string texturePath = AssetPacks.GetFilePath("Props", assetName + ".png");
         if (!File.Exists(texturePath) && DrizzleCast.GetFileName(assetName + ".png", out string? castPath))
         {
             texturePath = castPath!;
@@ -149,7 +149,7 @@ class AssetGraphicsProvider
         // find tile path
         // for some reason, previews for drought props are in cast data instead of in the Props folder
         // kind of annoying. so i just put those images in assets/drizzle-cast
-        string texturePath = GetFilePath(Path.Combine(RainEd.Instance.AssetDataPath, "Graphics"), assetName + ".png");
+        string texturePath = AssetPacks.GetFilePath("Graphics", assetName + ".png");
         if (!File.Exists(texturePath) && DrizzleCast.GetFileName(assetName + ".png", out string? castPath))
         {
             texturePath = castPath!;
@@ -347,7 +347,7 @@ class AssetGraphicsProvider
             return true;
         }
 
-        var graphicsPath = GetFilePath(Path.Combine(RainEd.Instance.AssetDataPath, "Graphics"), tile.Name + ".png");
+        var graphicsPath = AssetPacks.GetFilePath("Graphics", tile.Name + ".png");
         if (!File.Exists(graphicsPath) && DrizzleCast.GetFileName(tile.Name + ".png", out string? castPath))
         {
             graphicsPath = castPath!;

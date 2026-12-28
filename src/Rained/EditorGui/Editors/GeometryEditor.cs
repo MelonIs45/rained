@@ -511,7 +511,7 @@ class GeometryEditor : IEditorMode
         var levelRender = window.Renderer;
 
         // draw level background (solid white)
-        Raylib.DrawRectangle(0, 0, level.Width * Level.TileSize, level.Height * Level.TileSize, LevelWindow.BackgroundColor);
+        Rendering.LevelBackground.DrawCurrent();
 
         // update layer colors
         {
